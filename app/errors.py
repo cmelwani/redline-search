@@ -8,7 +8,8 @@ class ApiError(Exception):
     code is the HTTP status, errorCode is the specific reason.
     """
 
-    # automatic error if not in the list below
+    # Defaults, used if the base class is raised directly or 
+    # a subclass doesn't override them.
     status_code: int = 500
     error_code: str = "INTERNAL_ERROR"
 
