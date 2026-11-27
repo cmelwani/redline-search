@@ -259,3 +259,16 @@ def test_replace_all_on_large_text_is_fast():
     elapsed = time.perf_counter() - start
     assert result.text.count("Client") == 500_000
     assert elapsed < 5  # generous ceiling; record the real number for the README
+
+
+def test_ambiguous_match_contexts_never_cut_a_word():
+    text = "The Client shall pay the Client fee within 45 days. Either party may terminate."
+    with pytest.raises(AmbiguousMatchError) as exc:
+        apply_changes(text, [replace("Client", "Buyer")])
+    for match in exc.value.details["matches"]:
+        context = match["context"]
+        start = text.index(context)
+        end = start + len(context)
+        assert start == 0 or not text[start - 1].isalnum() or not context[0].isalnum()
+        assert end == len(text) or not text[end].isalnum() or not context[-1].isalnum()
+        assert context.count("Client") == 1

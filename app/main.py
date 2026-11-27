@@ -24,9 +24,12 @@ async def handle_validation_error(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     # Replace FastAPI's default 422 {"detail": [...]} with our error shape.
+    # Drop each issue's "input": it echoes what was sent, which for a missing
+    # field is the whole request body (10MB back for one typo).
+    issues = [{k: v for k, v in e.items() if k != "input"} for e in exc.errors()]
     err = InvalidPayloadError(
-        "Request body is invalid",
-        details={"issues": jsonable_encoder(exc.errors())},
+        "Request is invalid",
+        details={"issues": jsonable_encoder(issues)},
     )
     return JSONResponse(status_code=err.status_code, content=err.to_dict())
 

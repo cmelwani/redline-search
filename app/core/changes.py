@@ -8,7 +8,7 @@ has the original text and can simply not save anything.
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Literal
-from app.core.text import find_all
+from app.core.text import find_all, snippet_bounds
 from app.errors import (
     AmbiguousMatchError,
     InvalidPayloadError,
@@ -204,16 +204,14 @@ def within_context(
 def describe_matches(text: str, positions: list[int], length: int) -> list[dict]:
     """Matches with surrounding text, so a client can resend one as context.
 
-    Each context stops short of the neighbouring matches, so it contains the
-    target exactly once and is valid to send back as `context`.
+    Uses the same snippet rule as search: stops short of neighbouring matches
+    (so it contains the target exactly once and is valid to send back as
+    `context`) and never cuts a word in half.
     """
     described = []
     for i, p in enumerate(positions[:MAX_MATCHES_IN_ERROR]):
-        prev_end = positions[i - 1] + length if i > 0 else 0
-        next_start = positions[i + 1] if i + 1 < len(positions) else len(text)
-        start = max(prev_end, p - CONTEXT_RADIUS)
-        end = min(next_start, p + length + CONTEXT_RADIUS)
-        described.append({"occurrence": i + 1, "start": p, "context": text[start:end]})
+        lo, hi = snippet_bounds(text, p, p + length, positions, CONTEXT_RADIUS)
+        described.append({"occurrence": i + 1, "start": p, "context": text[lo:hi]})
     return described
 
 
