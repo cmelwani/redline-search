@@ -4,6 +4,8 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
 from app.core.changes import AppliedChange, Change, ChangeResult, apply_changes
+from app.core.index import InvertedIndex
+from app.core.search import DEFAULT_LIMIT, SearchableDoc, SearchPage, search
 from app.errors import DocumentNotFoundError, VersionConflictError
 
 
@@ -38,6 +40,9 @@ class DocumentStore:
         self._docs: dict[str, Document] = {}
         self._ids = itertools.count(1)
         self._lock = threading.Lock()
+        self._index = (
+            InvertedIndex()
+        )  # always matches the latest version of every document
 
     def create(self, text: str, author: str | None = None) -> Document:
         now = datetime.now(timezone.utc)
@@ -56,6 +61,7 @@ class DocumentStore:
                 )
             )
             self._docs[doc_id] = doc
+            self._index.index_document(doc_id, text)
             return self._snapshot(doc)
 
     def get(self, doc_id: str) -> Document:
@@ -106,7 +112,36 @@ class DocumentStore:
                     changes=result.applied,
                 )
             )
+            self._index.index_document(
+                doc.id, doc.text
+            )  # rebuild this document's entries
             return self._snapshot(doc), result
+
+    def search(
+        self,
+        query: str,
+        document_ids: list[str] | None = None,
+        limit: int = DEFAULT_LIMIT,
+        offset: int = 0,
+    ) -> SearchPage:
+        """Search all documents, or only `document_ids`.
+
+        Runs under the lock, so results always match one consistent state of
+        the documents: never a document halfway through a change.
+        """
+        with self._lock:
+            if document_ids is None:
+                scope = self._docs
+            else:
+                missing = [d for d in document_ids if d not in self._docs]
+                if missing:
+                    raise DocumentNotFoundError(
+                        f"Document(s) not found: {', '.join(missing)}",
+                        details={"documentIds": missing},
+                    )
+                scope = {d: self._docs[d] for d in document_ids}
+            docs = {d: SearchableDoc(doc.text, doc.version) for d, doc in scope.items()}
+            return search(self._index, docs, query, limit=limit, offset=offset)
 
     # ---------- internal: call with the lock held ----------
 

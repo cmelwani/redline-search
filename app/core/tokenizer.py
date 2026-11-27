@@ -13,7 +13,7 @@ WORD = re.compile(r"[^\W_]+")  # \w minus "_": letters and digits only
 
 
 class Token(NamedTuple):
-    term: str   # normalized form used for matching, e.g. "customer"
+    term: str  # normalized form used for matching, e.g. "customer"
     start: int  # character span in the ORIGINAL text: text[start:end]
     end: int
 

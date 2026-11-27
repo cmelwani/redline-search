@@ -8,13 +8,20 @@ def terms(text: str) -> list[str]:
 
 
 def test_splits_on_spaces_and_punctuation():
-    assert terms("The Customer's fee (30-days).") == ["the", "customer", "s", "fee", "30", "days"]
+    assert terms("The Customer's fee (30-days).") == [
+        "the",
+        "customer",
+        "s",
+        "fee",
+        "30",
+        "days",
+    ]
 
 
 def test_spans_point_into_the_original_text():
     text = "The  Customer\nshall PAY."
     for token in tokenize(text):
-        assert text[token.start:token.end].casefold() == token.term
+        assert text[token.start : token.end].casefold() == token.term
     assert list(tokenize(text))[1] == Token("customer", 5, 13)
 
 

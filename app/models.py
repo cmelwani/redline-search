@@ -117,3 +117,25 @@ class HistoryEntryOut(ApiModel):
 class HistoryResponse(ApiModel):
     id: str
     versions: list[HistoryEntryOut]
+
+
+# ---------- Search ----------
+
+
+class SearchHitOut(ApiModel):
+    document_id: str
+    version: int
+    matched_text: str
+    start: int
+    end: int
+    occurrence: int | None
+    snippet: str
+    snippet_start: int
+
+
+class SearchResponse(ApiModel):
+    query: str
+    total: int
+    limit: int
+    offset: int
+    hits: list[SearchHitOut]

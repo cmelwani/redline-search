@@ -15,7 +15,9 @@ def make_index() -> InvertedIndex:
 
 def test_postings_record_word_positions_per_document():
     index = make_index()
-    assert {doc: list(p) for doc, p in index.postings("customer").items()} == {"msa": [1, 5]}
+    assert {doc: list(p) for doc, p in index.postings("customer").items()} == {
+        "msa": [1, 5]
+    }
     assert list(index.postings("confidential")["nda"]) == [0, 3]
 
 

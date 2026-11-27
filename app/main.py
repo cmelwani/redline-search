@@ -6,10 +6,12 @@ from fastapi.responses import RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.documents import router as documents_router
+from app.api.search import router as search_router
 from app.errors import ApiError, InvalidPayloadError
 
 app = FastAPI(title="Redline Search API", version="0.1.0")
 app.include_router(documents_router)
+app.include_router(search_router)
 
 
 @app.exception_handler(ApiError)
