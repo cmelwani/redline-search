@@ -28,6 +28,7 @@ def replace_range(start: int, end: int, replacement: str) -> Change:
 
 # ---------- Text targets ----------
 
+
 def test_single_match_is_replaced():
     result = apply_changes(TEXT, [replace("30 days", "45 days")])
     assert result.text == "The Customer shall pay the Customer fee within 45 days."
@@ -85,8 +86,11 @@ def test_matches_do_not_overlap():
 
 # ---------- Context ----------
 
+
 def test_context_narrows_to_one_match():
-    result = apply_changes(TEXT, [replace("Customer", "Client", context="the Customer fee")])
+    result = apply_changes(
+        TEXT, [replace("Customer", "Client", context="the Customer fee")]
+    )
     assert result.text == "The Customer shall pay the Client fee within 30 days."
 
 
@@ -108,7 +112,10 @@ def test_context_must_contain_target():
 
 def test_context_and_occurrence_together_is_invalid():
     with pytest.raises(InvalidPayloadError):
-        apply_changes(TEXT, [replace("Customer", "Client", occurrence=1, context="the Customer fee")])
+        apply_changes(
+            TEXT,
+            [replace("Customer", "Client", occurrence=1, context="the Customer fee")],
+        )
 
 
 def test_ambiguous_match_context_can_be_sent_back():
@@ -126,6 +133,7 @@ def test_empty_target_text_is_invalid():
 
 
 # ---------- Range targets ----------
+
 
 def test_range_is_replaced():
     result = apply_changes(TEXT, [replace_range(0, 3, "This")])
@@ -150,16 +158,24 @@ def test_range_covering_whole_document():
 
 # ---------- Batches ----------
 
+
 def test_overlapping_changes_are_rejected():
     with pytest.raises(OverlappingChangesError) as exc:
-        apply_changes(TEXT, [replace("Customer shall", "Client must"),
-                             replace("shall pay", "must pay")])
+        apply_changes(
+            TEXT,
+            [
+                replace("Customer shall", "Client must"),
+                replace("shall pay", "must pay"),
+            ],
+        )
     assert sorted(exc.value.details["changeIndexes"]) == [0, 1]
 
 
 def test_same_text_targeted_twice_overlaps():
     with pytest.raises(OverlappingChangesError):
-        apply_changes(TEXT, [replace("30 days", "45 days"), replace("30 days", "60 days")])
+        apply_changes(
+            TEXT, [replace("30 days", "45 days"), replace("30 days", "60 days")]
+        )
 
 
 def test_two_inserts_at_same_point_overlap():
@@ -174,28 +190,41 @@ def test_adjacent_changes_are_allowed():
 
 def test_batch_positions_refer_to_original_text():
     """Changes listed out of document order, with different lengths, all land correctly."""
-    result = apply_changes(TEXT, [
-        replace("30 days", "forty-five (45) days"),  # later in the text, gets longer
-        replace("shall pay", "pays"),                # earlier, gets shorter
-        replace("The", "This"),                       # start of the text
-    ])
-    assert result.text == "This Customer pays the Customer fee within forty-five (45) days."
+    result = apply_changes(
+        TEXT,
+        [
+            replace(
+                "30 days", "forty-five (45) days"
+            ),  # later in the text, gets longer
+            replace("shall pay", "pays"),  # earlier, gets shorter
+            replace("The", "This"),  # start of the text
+        ],
+    )
+    assert (
+        result.text
+        == "This Customer pays the Customer fee within forty-five (45) days."
+    )
     assert [a.index for a in result.applied] == [0, 1, 2]  # request order
 
 
 def test_new_positions_point_at_new_text():
-    result = apply_changes(TEXT, [
-        replace("30 days", "forty-five (45) days"),
-        replace("Customer", "Client", occurrence="all"),
-    ])
+    result = apply_changes(
+        TEXT,
+        [
+            replace("30 days", "forty-five (45) days"),
+            replace("Customer", "Client", occurrence="all"),
+        ],
+    )
     for a in result.applied:
-        assert result.text[a.new_start:a.new_end] == a.new_text
-        assert TEXT[a.start:a.end] == a.old_text
+        assert result.text[a.new_start : a.new_end] == a.new_text
+        assert TEXT[a.start : a.end] == a.old_text
 
 
 def test_one_bad_change_fails_the_whole_batch():
     with pytest.raises(TextNotFoundError) as exc:
-        apply_changes(TEXT, [replace("30 days", "45 days"), replace("Vendor", "Supplier")])
+        apply_changes(
+            TEXT, [replace("30 days", "45 days"), replace("Vendor", "Supplier")]
+        )
     assert exc.value.details["changeIndex"] == 1
 
 
@@ -219,6 +248,7 @@ def test_batch_over_the_limit_is_rejected():
 
 
 # ---------- Performance ----------
+
 
 def test_replace_all_on_large_text_is_fast():
     import time

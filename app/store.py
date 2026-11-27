@@ -1,9 +1,19 @@
 import itertools
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
-from app.errors import DocumentNotFoundError
+from app.core.changes import AppliedChange, Change, ChangeResult, apply_changes
+from app.errors import DocumentNotFoundError, VersionConflictError
+
+
+@dataclass(frozen=True)
+class HistoryEntry:
+    version: int
+    created_at: datetime
+    author: str | None
+    reason: str | None
+    changes: list[AppliedChange]
 
 
 @dataclass
@@ -13,28 +23,76 @@ class Document:
     version: int
     created_at: datetime
     updated_at: datetime
+    history: list[HistoryEntry] = field(default_factory=list)
 
 
 # In-memory by design for the prototype; persistent storage is covered in Part II.
 class DocumentStore:
-    """In-memory document storage. Swappable for a database later."""
+    """In-memory document storage. Swappable for a database later.
+
+    Every public method takes the lock and returns a copy, so callers never
+    see a document halfway through an update.
+    """
 
     def __init__(self) -> None:
         self._docs: dict[str, Document] = {}
         self._ids = itertools.count(1)
         self._lock = threading.Lock()
 
-    def create(self, text: str) -> Document:
+    def create(self, text: str, author: str | None = None) -> Document:
         now = datetime.now(timezone.utc)
         with self._lock:
             doc_id = f"doc_{next(self._ids)}"
-            doc = Document(
-                id=doc_id, text=text, version=1, created_at=now, updated_at=now
-            )
+            doc = Document(id=doc_id, text=text, version=1, created_at=now, updated_at=now)
+            doc.history.append(HistoryEntry(version=1, created_at=now, author=author,
+                                            reason="Created", changes=[]))
             self._docs[doc_id] = doc
-        return doc
+            return self._snapshot(doc)
 
     def get(self, doc_id: str) -> Document:
+        with self._lock:
+            return self._snapshot(self._find(doc_id))
+
+    def history(self, doc_id: str) -> list[HistoryEntry]:
+        with self._lock:
+            return list(self._find(doc_id).history)
+
+    def apply(
+        self,
+        doc_id: str,
+        base_version: int,
+        changes: list[Change],
+        author: str | None = None,
+        reason: str | None = None,
+    ) -> tuple[Document, ChangeResult]:
+        """Check the version, run the engine, save: all under one lock.
+
+        Holding the lock from the version check to the save is what prevents
+        two clients that both read version N from both writing version N+1.
+        """
+        with self._lock:
+            doc = self._find(doc_id)
+            if base_version != doc.version:
+                raise VersionConflictError(
+                    f"Document is at version {doc.version}; "
+                    f"the request was based on version {base_version}",
+                    details={"currentVersion": doc.version, "baseVersion": base_version},
+                )
+
+            result = apply_changes(doc.text, changes)  # raises before anything is saved
+
+            now = datetime.now(timezone.utc)
+            doc.text = result.text
+            doc.version += 1
+            doc.updated_at = now
+            doc.history.append(HistoryEntry(version=doc.version, created_at=now,
+                                            author=author, reason=reason,
+                                            changes=result.applied))
+            return self._snapshot(doc), result
+
+    # ---------- internal: call with the lock held ----------
+
+    def _find(self, doc_id: str) -> Document:
         doc = self._docs.get(doc_id)
         if doc is None:
             raise DocumentNotFoundError(
@@ -43,5 +101,8 @@ class DocumentStore:
             )
         return doc
 
-
+    @staticmethod
+    def _snapshot(doc: Document) -> Document:
+        return replace(doc, history=list(doc.history))
+        
 store = DocumentStore()
