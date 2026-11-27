@@ -58,6 +58,7 @@ class OverlappingChangesError(ApiError):
     status_code = 422
     error_code = "OVERLAPPING_CHANGES"
 
+
 class InvalidRangeError(ApiError):
     status_code = 422
     error_code = "INVALID_RANGE"

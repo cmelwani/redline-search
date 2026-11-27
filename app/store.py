@@ -43,9 +43,18 @@ class DocumentStore:
         now = datetime.now(timezone.utc)
         with self._lock:
             doc_id = f"doc_{next(self._ids)}"
-            doc = Document(id=doc_id, text=text, version=1, created_at=now, updated_at=now)
-            doc.history.append(HistoryEntry(version=1, created_at=now, author=author,
-                                            reason="Created", changes=[]))
+            doc = Document(
+                id=doc_id, text=text, version=1, created_at=now, updated_at=now
+            )
+            doc.history.append(
+                HistoryEntry(
+                    version=1,
+                    created_at=now,
+                    author=author,
+                    reason="Created",
+                    changes=[],
+                )
+            )
             self._docs[doc_id] = doc
             return self._snapshot(doc)
 
@@ -76,7 +85,10 @@ class DocumentStore:
                 raise VersionConflictError(
                     f"Document is at version {doc.version}; "
                     f"the request was based on version {base_version}",
-                    details={"currentVersion": doc.version, "baseVersion": base_version},
+                    details={
+                        "currentVersion": doc.version,
+                        "baseVersion": base_version,
+                    },
                 )
 
             result = apply_changes(doc.text, changes)  # raises before anything is saved
@@ -85,9 +97,15 @@ class DocumentStore:
             doc.text = result.text
             doc.version += 1
             doc.updated_at = now
-            doc.history.append(HistoryEntry(version=doc.version, created_at=now,
-                                            author=author, reason=reason,
-                                            changes=result.applied))
+            doc.history.append(
+                HistoryEntry(
+                    version=doc.version,
+                    created_at=now,
+                    author=author,
+                    reason=reason,
+                    changes=result.applied,
+                )
+            )
             return self._snapshot(doc), result
 
     # ---------- internal: call with the lock held ----------
@@ -104,5 +122,6 @@ class DocumentStore:
     @staticmethod
     def _snapshot(doc: Document) -> Document:
         return replace(doc, history=list(doc.history))
-        
+
+
 store = DocumentStore()

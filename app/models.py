@@ -1,7 +1,15 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Discriminator, Field, StrictInt, Tag, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Discriminator,
+    Field,
+    StrictInt,
+    Tag,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.core.changes import MAX_CHANGES_PER_BATCH
@@ -20,6 +28,7 @@ class RequestModel(ApiModel):
 
 
 # ---------- Documents ----------
+
 
 class CreateDocumentRequest(RequestModel):
     text: str
@@ -81,6 +90,7 @@ class ApplyChangesRequest(RequestModel):
 
 
 # ---------- Changes: responses ----------
+
 
 class AppliedChangeOut(ApiModel):
     index: int

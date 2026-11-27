@@ -49,6 +49,7 @@ async def handle_http_error(
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
+
 @app.get("/", include_in_schema=False)
 def root() -> RedirectResponse:
     return RedirectResponse(url="/docs")
