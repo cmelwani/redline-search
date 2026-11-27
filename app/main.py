@@ -2,13 +2,14 @@ from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.documents import router as documents_router
 from app.errors import ApiError, InvalidPayloadError
-from starlette.exceptions import HTTPException as StarletteHTTPException
 
 app = FastAPI(title="Redline Search API", version="0.1.0")
 app.include_router(documents_router)
+
 
 @app.exception_handler(ApiError)
 async def handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
@@ -16,7 +17,9 @@ async def handle_api_error(request: Request, exc: ApiError) -> JSONResponse:
 
 
 @app.exception_handler(RequestValidationError)
-async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+async def handle_validation_error(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
     # Replace FastAPI's default 422 {"detail": [...]} with our error shape.
     err = InvalidPayloadError(
         "Request body is invalid",
@@ -24,10 +27,14 @@ async def handle_validation_error(request: Request, exc: RequestValidationError)
     )
     return JSONResponse(status_code=err.status_code, content=err.to_dict())
 
+
 HTTP_ERROR_CODES = {404: "ROUTE_NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
 
+
 @app.exception_handler(StarletteHTTPException)
-async def handle_http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+async def handle_http_error(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
     # Framework-level errors (unknown route, wrong method) in our error shape too.
     body = {
         "error": str(exc.detail),
@@ -35,6 +42,7 @@ async def handle_http_error(request: Request, exc: StarletteHTTPException) -> JS
         "errorCode": HTTP_ERROR_CODES.get(exc.status_code, "HTTP_ERROR"),
     }
     return JSONResponse(status_code=exc.status_code, content=body, headers=exc.headers)
+
 
 @app.get("/health")
 def health() -> dict[str, str]:

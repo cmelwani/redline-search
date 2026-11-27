@@ -8,7 +8,7 @@ class ApiError(Exception):
     code is the HTTP status, errorCode is the specific reason.
     """
 
-    # Defaults, used if the base class is raised directly or 
+    # Defaults, used if the base class is raised directly or
     # a subclass doesn't override them.
     status_code: int = 500
     error_code: str = "INTERNAL_ERROR"
@@ -57,3 +57,7 @@ class AmbiguousMatchError(ApiError):
 class OverlappingChangesError(ApiError):
     status_code = 422
     error_code = "OVERLAPPING_CHANGES"
+
+class InvalidRangeError(ApiError):
+    status_code = 422
+    error_code = "INVALID_RANGE"

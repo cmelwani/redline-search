@@ -8,6 +8,7 @@ client = TestClient(app)
 # TODO: get rid of sample
 SAMPLE = "The Customer shall pay within 30 days."
 
+
 def create(text: str = SAMPLE):
     return client.post("/documents", json={"text": text})
 

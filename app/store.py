@@ -28,7 +28,9 @@ class DocumentStore:
         now = datetime.now(timezone.utc)
         with self._lock:
             doc_id = f"doc_{next(self._ids)}"
-            doc = Document(id=doc_id, text=text, version=1, created_at=now, updated_at=now)
+            doc = Document(
+                id=doc_id, text=text, version=1, created_at=now, updated_at=now
+            )
             self._docs[doc_id] = doc
         return doc
 
