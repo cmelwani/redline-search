@@ -1,0 +1,15 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+This Mutual Non-Disclosure Agreement is entered into between Northwind Analytics, Inc. and Globex Manufacturing Corp. (each a "Party").
+
+1. Confidential Information. "Confidential Information" means any non-public information disclosed by one Party to the other, whether in writing, orally, or by inspection, that is marked confidential or would reasonably be understood to be confidential.
+
+2. Obligations. The receiving Party shall use Confidential Information only to evaluate a potential business relationship and shall not disclose it to any third party without the disclosing Party's prior written consent.
+
+3. Exclusions. Confidential Information does not include information that is publicly available, already known to the receiving Party, or independently developed without use of the disclosing Party's Confidential Information.
+
+4. Term. The obligations in this Agreement survive for two (2) years after the last disclosure of Confidential Information.
+
+5. Return of Materials. On request, the receiving Party shall return or destroy all Confidential Information within 30 days.
+
+6. Governing Law. This Agreement is governed by the laws of the State of New York.

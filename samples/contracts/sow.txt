@@ -1,0 +1,13 @@
+STATEMENT OF WORK NO. 1
+
+This Statement of Work is issued under the Master Services Agreement between Northwind Analytics, Inc. ("Provider") and Harbor Logistics LLC ("Customer").
+
+1. Scope. Provider shall build a shipment-tracking dashboard for Customer, including data integration, reporting, and user training.
+
+2. Deliverables. Provider shall deliver a working dashboard, technical documentation, and two (2) training sessions for Customer's staff.
+
+3. Timeline. Provider shall complete the deliverables within 90 days of the start date. Customer shall review each deliverable within 10 business days of delivery.
+
+4. Fees. Customer shall pay a fixed fee of $120,000, invoiced in three equal installments. Customer shall pay each invoice within 30 days of receipt.
+
+5. Acceptance. A deliverable is accepted if Customer does not reject it in writing within 10 business days of delivery.
