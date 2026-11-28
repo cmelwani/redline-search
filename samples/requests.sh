@@ -77,6 +77,7 @@ section "6. Apply a batch of changes (all-or-nothing): context, range, and occur
 request 201 POST "/documents/$DOC/changes" '{
   "baseVersion": 1,
   "author": "redline-agent",
+  "authorType": "agent",
   "reason": "Playbook: 45-day payment terms; party renamed",
   "changes": [
     {"target": {"text": "30 days", "context": "within 30 days."}, "replacement": "45 days"},
@@ -86,7 +87,7 @@ request 201 POST "/documents/$DOC/changes" '{
 }'
 
 
-section "7. History: one entry per version, with what changed and why"
+section "7. History: one entry per version, with what changed, why, and by whom (authorType agent or human)"
 request 200 GET "/documents/$DOC/changes"
 
 
@@ -99,6 +100,8 @@ import json, sys
 hit = json.load(open(sys.argv[1]))["hits"][0]
 print(json.dumps({
     "baseVersion": hit["version"],
+    "author": "redline-agent",
+    "authorType": "agent",
     "changes": [{"target": {"text": hit["matchedText"], "occurrence": hit["occurrence"]},
                  "replacement": "60 days"}],
 }, indent=2))' "$RESPONSE")
@@ -112,6 +115,10 @@ request 400 POST "/documents/$DOC/changes" \
 section "10. Errors: 400 INVALID_PAYLOAD (occurrence and context together)"
 request 400 POST "/documents/$DOC/changes" \
   '{"baseVersion": 3, "changes": [{"target": {"text": "Client", "occurrence": 1, "context": "the Client fee"}, "replacement": "Buyer"}]}'
+
+section "10b. Errors: 400 INVALID_PAYLOAD (authorType must be \"agent\" or \"human\")"
+request 400 POST "/documents/$DOC/changes" \
+  '{"baseVersion": 3, "authorType": "robot", "changes": [{"target": {"text": "Client", "occurrence": 1}, "replacement": "Buyer"}]}'
 
 section "11. Errors: 400 INVALID_PAYLOAD (search query with no words)"
 request 400 GET "/search?q=%21%21%21"

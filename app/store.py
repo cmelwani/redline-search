@@ -2,18 +2,22 @@ import itertools
 import threading
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
+from typing import Literal
 
 from app.core.changes import AppliedChange, Change, ChangeResult, apply_changes
 from app.core.index import InvertedIndex
 from app.core.search import DEFAULT_LIMIT, SearchableDoc, SearchPage, search
 from app.errors import DocumentNotFoundError, VersionConflictError
 
+# Who made a version: the redlining agent (through the API) or a person (the UI).
+AuthorType = Literal["agent", "human"]
 
 @dataclass(frozen=True)
 class HistoryEntry:
     version: int
     created_at: datetime
     author: str | None
+    author_type: AuthorType
     reason: str | None
     changes: list[AppliedChange]
 
@@ -26,6 +30,33 @@ class Document:
     created_at: datetime
     updated_at: datetime
     history: list[HistoryEntry] = field(default_factory=list)
+
+
+TITLE_MAX_CHARS = 80
+
+
+@dataclass(frozen=True)
+class DocumentSummary:
+    """What a list of documents shows: everything but the full text."""
+
+    id: str
+    version: int
+    title: str
+    length: int  # in characters (code points), like every position in the API
+    created_at: datetime
+    updated_at: datetime
+    last_change: HistoryEntry | None  # None while the document is at version 1
+
+
+def title_of(text: str) -> str:
+    """First non-empty line, trimmed and cut to TITLE_MAX_CHARS."""
+    for line in text.splitlines():
+        line = line.strip()
+        if line:
+            if len(line) > TITLE_MAX_CHARS:
+                return line[: TITLE_MAX_CHARS - 1].rstrip() + "\u2026"
+            return line
+    return "Untitled"
 
 
 # In-memory by design for the prototype; persistent storage is covered in Part II.
@@ -56,6 +87,7 @@ class DocumentStore:
                     version=1,
                     created_at=now,
                     author=author,
+                    author_type="human",  # no authorType on create: counts as a person
                     reason="Created",
                     changes=[],
                 )
@@ -68,6 +100,24 @@ class DocumentStore:
         with self._lock:
             return self._snapshot(self._find(doc_id))
 
+    def list_summaries(self) -> list[DocumentSummary]:
+        """Every document without its text, most recently updated first."""
+        with self._lock:
+            summaries = [
+                DocumentSummary(
+                    id=doc.id,
+                    version=doc.version,
+                    title=title_of(doc.text),
+                    length=len(doc.text),
+                    created_at=doc.created_at,
+                    updated_at=doc.updated_at,
+                    last_change=doc.history[-1] if doc.version > 1 else None,
+                )
+                # Newest first; reversed() makes ties (same timestamp) newest first too.
+                for doc in reversed(list(self._docs.values()))
+            ]
+        return sorted(summaries, key=lambda s: s.updated_at, reverse=True)
+
     def history(self, doc_id: str) -> list[HistoryEntry]:
         with self._lock:
             return list(self._find(doc_id).history)
@@ -78,6 +128,7 @@ class DocumentStore:
         base_version: int,
         changes: list[Change],
         author: str | None = None,
+        author_type: AuthorType = "human",
         reason: str | None = None,
     ) -> tuple[Document, ChangeResult]:
         """Check the version, run the engine, save: all under one lock.
@@ -108,6 +159,7 @@ class DocumentStore:
                     version=doc.version,
                     created_at=now,
                     author=author,
+                    author_type=author_type,
                     reason=reason,
                     changes=result.applied,
                 )

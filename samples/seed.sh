@@ -39,6 +39,7 @@ curl -sS --fail-with-body -X POST "$BASE_URL/documents/$msa/changes" \
 {
   "baseVersion": 1,
   "author": "redline-agent",
+  "authorType": "agent",
   "reason": "Playbook: 45-day payment terms; liability cap of 24 months of fees",
   "changes": [
     { "target": { "text": "within 30 days of receipt" },

@@ -1,0 +1,872 @@
+/* Redline UI. One file, plain CSS. Swap the palette here. */
+
+:root {
+  /* Warm stone neutrals */
+  --bg: #faf9f5; /* page */
+  --subtle: #efede4; /* secondary surface, hover and quiet fills */
+  --surface: #ffffff; /* panels, cards, the paper */
+  --border-strong: #cfc1af; /* controls, strong borders */
+  --border: #e5dccf; /* hairlines */
+  --text: #3d3329;
+  --heading: #442721;
+  --muted: #74685c;
+
+  /* The one accent: primary buttons, links, active states, focus */
+  --accent: #774237;
+  --accent-hover: #5f3329;
+  --accent-soft: #f3e9e4;
+  --accent-text: #ffffff;
+
+  /* Secondary accent: agent badges, search matches, selection */
+  --blue: #d7e1ee;
+  --blue-text: #2f4a6b;
+  --blue-line: #8ea6c4; /* left border of agent cards and history entries */
+
+  /* People: sand */
+  --sand: #efede4;
+  --sand-text: #5c4d3f;
+  --sand-line: #cfc1af;
+
+  /* App header: a dark warm band */
+  --header-bg: #201a1a;
+  --header-text: #efede4;
+  --header-muted: #b5aa9c;
+  --header-field: #2e2626;
+  --header-line: #4a3f3b;
+  --header-h: 56px;
+
+  /* Track changes (meaning, not decoration): kept apart from the rust accent */
+  --del: #9b2c2c;
+  --del-bg: #f6e3df;
+  --ins: #2f6b3f;
+  --ins-bg: #e3efe4;
+  --flash: var(--blue);
+  --danger-bg: #f8ece8;
+  --danger-border: #e2bfb6;
+
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-doc: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --radius: 4px;
+  --shadow: 0 8px 24px rgba(32, 26, 26, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--font-ui);
+}
+
+h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--heading);
+  margin: 0;
+}
+
+h2 {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+code {
+  background: var(--subtle);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.muted {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.hint {
+  font-size: 12px;
+}
+
+.reason {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* ---------- Controls ---------- */
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+button.small {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+button.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0;
+}
+
+button.link:hover:not(:disabled) {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  width: 100%;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input:focus,
+textarea:focus,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+label > input,
+label > textarea {
+  margin-top: 4px;
+}
+
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.segmented button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+  margin-left: 0;
+}
+
+.segmented button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  position: relative;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.banner {
+  /* Stays visible under the header while the reader is lower on the page. */
+  position: sticky;
+  top: calc(var(--header-h) + 8px);
+  z-index: 9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin: 12px 0;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Review status in the queue ("Needs review"): the rust accent, softly. */
+.badge {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  vertical-align: 1px;
+}
+
+.badge.quiet {
+  background: none;
+  color: var(--muted);
+}
+
+/* Who made a change: agent (light blue) or human (sand), then the name. */
+.author {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.author-badge {
+  padding: 0 6px;
+  border-radius: var(--radius);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 18px;
+}
+
+.author-badge.agent {
+  background: var(--blue);
+  color: var(--blue-text);
+}
+
+.author-badge.human {
+  background: var(--sand);
+  color: var(--sand-text);
+  box-shadow: inset 0 0 0 1px var(--border); /* so it still shows on the sand hover fill */
+}
+
+.author-name {
+  font-weight: 600;
+}
+
+/* ---------- Header + search ---------- */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: var(--header-h);
+  padding: 0 32px;
+  background: var(--header-bg);
+  color: var(--header-text);
+}
+
+.brand {
+  font-family: var(--font-doc);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--header-text);
+}
+
+/* The search form sits on the dark band; its results panel stays light. */
+.search-form input {
+  background: var(--header-field);
+  border-color: var(--header-line);
+  color: var(--header-text);
+}
+
+.search-form input::placeholder {
+  color: var(--header-muted);
+}
+
+.search-form input:focus {
+  outline-color: var(--border-strong);
+}
+
+.search-form .segmented button {
+  background: var(--header-field);
+  border-color: var(--header-line);
+  color: var(--header-muted);
+}
+
+.search-form .segmented button:hover {
+  color: var(--header-text);
+  border-color: var(--header-line);
+}
+
+.search-form .segmented button[aria-pressed='true'] {
+  background: var(--header-text);
+  border-color: var(--header-text);
+  color: var(--header-bg);
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 640px;
+}
+
+.search-form {
+  display: flex;
+  gap: 8px;
+}
+
+.search-form .segmented {
+  flex-shrink: 0;
+}
+
+.search-panel {
+  color: var(--text);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(640px, 90vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 12px 16px;
+}
+
+.search-panel-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.search-group h3 {
+  font-size: 14px;
+  margin: 12px 0 4px;
+}
+
+.search-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hit {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px 0;
+}
+
+.hit-snippet {
+  flex: 1;
+  text-align: left;
+  border: none;
+  padding: 6px 8px;
+  font-family: var(--font-doc);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.hit-snippet:hover {
+  background: var(--bg);
+}
+
+mark {
+  background: var(--blue);
+  color: var(--blue-text);
+  padding: 0 1px;
+}
+
+.show-more {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ---------- Review queue ---------- */
+
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.page.narrow {
+  max-width: 600px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.toolbar h1,
+.toolbar button {
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.new-doc {
+  margin-bottom: 20px;
+}
+
+.new-doc textarea {
+  font-family: var(--font-doc);
+  font-size: 15px;
+}
+
+.empty {
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--muted);
+}
+
+.empty h2 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.queue:empty {
+  display: none;
+}
+
+.queue li + li {
+  border-top: 1px solid var(--border);
+}
+
+.queue-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 20px;
+  color: var(--text);
+}
+
+.queue-row:hover {
+  background: var(--bg);
+}
+
+.queue-row:hover .queue-title {
+  color: var(--accent);
+}
+
+.queue-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--heading);
+}
+
+.queue-meta {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* ---------- Document view ---------- */
+
+.doc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 32px 64px;
+}
+
+.doc-heading button {
+  white-space: nowrap;
+}
+
+.doc-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.back {
+  font-size: 13px;
+}
+
+.doc-heading h1 {
+  margin-top: 4px;
+}
+
+.paper-wrap {
+  position: relative; /* the edit popover is positioned inside this */
+}
+
+.paper {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 48px 56px;
+  font-family: var(--font-doc);
+  font-size: 17px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.paper ::selection {
+  background: var(--blue);
+}
+
+.paper del,
+.diff del {
+  color: var(--del);
+  background: var(--del-bg);
+  text-decoration: line-through;
+  margin-right: 0.25em; /* visual gap before the inserted text; not part of the text */
+}
+
+/* Deleted text is shown for review only: it is not in the current version,
+   so it can't be selected and never counts toward positions. */
+.paper del {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.paper ins,
+.diff ins {
+  color: var(--ins);
+  background: var(--ins-bg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.paper .active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.paper .flash {
+  background: var(--flash);
+  animation: flash-fade 2.5s ease-out forwards;
+}
+
+@keyframes flash-fade {
+  0%,
+  60% {
+    background: var(--flash);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.popover {
+  position: absolute;
+  z-index: 5;
+  width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.popover-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.popover-original {
+  margin: 0;
+  max-height: 96px;
+  overflow-y: auto;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border);
+  font-family: var(--font-doc);
+  white-space: pre-wrap;
+}
+
+.popover .actions {
+  margin-top: 0;
+}
+
+.popover .hint {
+  margin-right: auto;
+}
+
+.margin {
+  position: sticky;
+  top: 80px;
+  align-self: start;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  padding-top: 52px;
+}
+
+.change-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sand-line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.change-card.agent {
+  border-left-color: var(--blue-line);
+}
+
+.change-card.kept {
+  border-left-color: var(--border);
+  opacity: 0.7;
+}
+
+.change-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.change-card header time {
+  color: var(--muted);
+}
+
+.change-card .reason {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.change-card .actions {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
+.diff {
+  margin: 8px 0 0;
+  font-family: var(--font-doc);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.diff .arrow {
+  color: var(--muted);
+}
+
+.history {
+  margin-top: 40px;
+}
+
+.history ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history li {
+  padding: 12px 0 12px 14px;
+  border-top: 1px solid var(--border);
+  border-left: 3px solid var(--sand-line);
+}
+
+.history li.agent {
+  border-left-color: var(--blue-line);
+}
+
+.history-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.history .diff {
+  margin-top: 4px;
+}
+
+/* ---------- Edit document mode ---------- */
+
+/* Stays under the header while the lawyer scrolls through the contract. */
+.edit-bar {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 9;
+  background: var(--bg);
+  padding: 10px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.edit-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.edit-status {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.edit-status.dirty {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.edit-reason {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-reason input {
+  margin: 0;
+}
+
+.edit-bar .hint {
+  white-space: nowrap;
+}
+
+.edit-bar .banner {
+  position: static;
+  margin: 10px 0 0;
+}
+
+/* Same look as the paper; grows with its content (see DocumentEditor). */
+.paper-edit {
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  border-color: var(--border-strong);
+}
+
+.paper-edit:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 900px) {
+  .app-header {
+    gap: 16px;
+    padding: 0 16px;
+  }
+
+  .page,
+  .doc-layout {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* One column: the change cards follow the contract instead of a margin. */
+  .doc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .margin {
+    position: static;
+    max-height: none;
+    padding-top: 0;
+  }
+
+  .paper {
+    padding: 24px 20px;
+  }
+
+  .edit-bar-row {
+    flex-wrap: wrap;
+  }
+
+  .edit-bar .hint {
+    display: none;
+  }
+
+  .search-form .segmented button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .search-form input {
+    min-width: 96px;
+  }
+}
+
+/* Phones: no room for the scope switch; search covers the open contract. */
+@media (max-width: 480px) {
+  .search-form .segmented {
+    display: none;
+  }
+}

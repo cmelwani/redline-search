@@ -13,6 +13,7 @@ from pydantic import (
 from pydantic.alias_generators import to_camel
 
 from app.core.changes import MAX_CHANGES_PER_BATCH
+from app.store import AuthorType
 
 
 class ApiModel(BaseModel):
@@ -40,6 +41,25 @@ class DocumentResponse(ApiModel):
     text: str
     created_at: datetime
     updated_at: datetime
+
+
+class LastChangeOut(ApiModel):
+    version: int
+    author: str | None
+    author_type: AuthorType
+    reason: str | None
+    created_at: datetime
+    change_count: int
+
+
+class DocumentSummaryOut(ApiModel):
+    id: str
+    version: int
+    title: str
+    length: int
+    created_at: datetime
+    updated_at: datetime
+    last_change: LastChangeOut | None
 
 
 # ---------- Changes: request ----------
@@ -83,9 +103,22 @@ class ChangeIn(RequestModel):
 
 
 class ApplyChangesRequest(RequestModel):
+    """A batch of changes to one version of a document.
+
+    author_type ("authorType" in JSON) says whether the redlining agent or a
+    person made the change, so reviewers can tell them apart. It defaults to
+    "human": an unlabeled change is treated as one a person must stand behind,
+    never silently attributed to the agent.
+
+    The prototype has no authentication, so the client asserts this. In
+    production it would come from authentication instead (an agent's API key
+    vs a user's session) and the field would be dropped from the request.
+    """
+
     base_version: StrictInt = Field(ge=1)
     changes: list[ChangeIn] = Field(min_length=1, max_length=MAX_CHANGES_PER_BATCH)
     author: str | None = Field(default=None, max_length=200)
+    author_type: AuthorType = "human"
     reason: str | None = Field(default=None, max_length=2000)
 
 
@@ -110,6 +143,7 @@ class HistoryEntryOut(ApiModel):
     version: int
     created_at: datetime
     author: str | None
+    author_type: AuthorType
     reason: str | None
     changes: list[AppliedChangeOut]
 

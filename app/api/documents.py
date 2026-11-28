@@ -8,11 +8,13 @@ from app.models import (
     ChangeIn,
     CreateDocumentRequest,
     DocumentResponse,
+    DocumentSummaryOut,
     HistoryEntryOut,
     HistoryResponse,
+    LastChangeOut,
     TextTargetIn,
 )
-from app.store import Document, store
+from app.store import Document, DocumentSummary, store
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -51,7 +53,37 @@ def to_applied_out(a: AppliedChange) -> AppliedChangeOut:
     )
 
 
+def to_summary_out(s: DocumentSummary) -> DocumentSummaryOut:
+    last = s.last_change
+    return DocumentSummaryOut(
+        id=s.id,
+        version=s.version,
+        title=s.title,
+        length=s.length,
+        created_at=s.created_at,
+        updated_at=s.updated_at,
+        last_change=(
+            LastChangeOut(
+                version=last.version,
+                author=last.author,
+                author_type=last.author_type,
+                reason=last.reason,
+                created_at=last.created_at,
+                change_count=len(last.changes),
+            )
+            if last is not None
+            else None
+        ),
+    )
+
+
 # ---------- Routes ----------
+
+
+@router.get("")
+def list_documents() -> list[DocumentSummaryOut]:
+    """All documents without their text, most recently updated first."""
+    return [to_summary_out(s) for s in store.list_summaries()]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -70,7 +102,12 @@ def apply_document_changes(
 ) -> ApplyChangesResponse:
     changes = [to_engine_change(c) for c in body.changes]
     doc, result = store.apply(
-        document_id, body.base_version, changes, author=body.author, reason=body.reason
+        document_id,
+        body.base_version,
+        changes,
+        author=body.author,
+        reason=body.reason,
+        author_type=body.author_type,
     )
     return ApplyChangesResponse(
         **to_response(doc).model_dump(),
@@ -88,6 +125,7 @@ def get_document_history(document_id: str) -> HistoryResponse:
                 version=e.version,
                 created_at=e.created_at,
                 author=e.author,
+                author_type=e.author_type,
                 reason=e.reason,
                 changes=[to_applied_out(a) for a in e.changes],
             )
