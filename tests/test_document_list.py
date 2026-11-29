@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.core.changes import Change, TextTarget
 from app.main import UI_MOUNTED, app
-from app.store import TITLE_MAX_CHARS, DocumentStore, title_of
+from app.store import TITLE_MAX_CHARS, DocumentStore, readable_title, title_of
 from app.ui import mount_ui
 
 client = TestClient(app)
@@ -15,7 +15,35 @@ MSA = "\n  MASTER SERVICES AGREEMENT  \n\nCustomer shall pay within 30 days."
 
 
 def test_title_is_first_non_empty_line_trimmed():
-    assert title_of(MSA) == "MASTER SERVICES AGREEMENT"
+    assert title_of(MSA) == "Master Services Agreement"
+
+
+def test_all_capitals_title_reads_as_title_case():
+    assert readable_title("MASTER SERVICES AGREEMENT") == "Master Services Agreement"
+    assert readable_title("STATEMENT OF WORK NO. 1") == "Statement of Work No. 1"
+    assert readable_title("MUTUAL NON-DISCLOSURE AGREEMENT") == "Mutual Non-Disclosure Agreement"
+
+
+def test_acronyms_keep_their_usual_spelling():
+    assert readable_title("SAAS SUBSCRIPTION AGREEMENT") == "SaaS Subscription Agreement"
+    assert readable_title("NDA BETWEEN ACME LLC AND GLOBEX") == "NDA Between Acme LLC and Globex"
+
+
+def test_small_word_first_or_last_is_capitalized():
+    assert readable_title("THE TERMS OF USE TO") == "The Terms of Use To"
+
+
+def test_mixed_case_title_is_left_alone():
+    assert readable_title("Lease – 42 Main St") == "Lease – 42 Main St"
+    assert readable_title("2026") == "2026"  # no letters at all
+
+
+def test_contract_text_is_not_changed():
+    store = DocumentStore()
+    text = "SAAS SUBSCRIPTION AGREEMENT\n\nBody."
+    doc = store.create(text)
+    assert store.get(doc.id).text == text
+    assert store.list_summaries()[0].title == "SaaS Subscription Agreement"
 
 
 def test_long_title_is_cut_with_ellipsis():
@@ -27,6 +55,60 @@ def test_long_title_is_cut_with_ellipsis():
 def test_blank_text_is_untitled():
     assert title_of("") == "Untitled"
     assert title_of(" \n\t\n") == "Untitled"
+
+
+# ---------- title_of: filed contracts (made-up text in the shape of SEC exhibits) ----------
+
+
+def test_title_after_exhibit_label_and_notice():
+    text = (
+        "Exhibit 10.2\n"
+        "[***] Certain information has been omitted from this exhibit.\n"
+        "Execution Version\n"
+        "SUPPLY AGREEMENT\n"
+        "This Supply Agreement is made between Acme and Globex."
+    )
+    assert title_of(text) == "Supply Agreement"
+
+
+def test_title_run_into_the_first_sentence_is_cut_out():
+    text = 'Exhibit 10.4 CONSULTING AGREEMENT This Consulting Agreement ("Agreement") ...'
+    assert title_of(text) == "Consulting Agreement"
+    text = 'THIS DISTRIBUTOR AGREEMENT (the "Agreement") is made as of May 1, 2001.'
+    assert title_of(text) == "Distributor Agreement"
+
+
+def test_title_among_centered_pieces_on_one_line():
+    text = "1        Exhibit 10.5\n           ACME INC.       LICENSE AND HOSTING AGREEMENT"
+    assert title_of(text) == "License and Hosting Agreement"
+
+
+def test_title_must_end_with_the_kind_of_document():
+    # "Agreement Number ..." is a reference, not a title; a numbered title is fine.
+    text = "Agreement Number 12965\nWIRELESS CONTENT LICENSE AGREEMENT\nBody."
+    assert title_of(text) == "Wireless Content License Agreement"
+    assert title_of("STATEMENT OF WORK NO. 3\nBody.") == "Statement of Work No. 3"
+    assert title_of("AGREEMENT AND PLAN OF MERGER\nBody.") == "Agreement and Plan of Merger"
+
+
+def test_prose_mentioning_an_agreement_is_not_a_title():
+    text = "SCHEDULE OF FEES\nparties to the services agreement\nBody."
+    assert title_of(text) == "Schedule of Fees"  # the heading fallback
+
+
+def test_heading_fallback_skips_page_numbers_sources_and_notices():
+    text = (
+        "Portions of this document have been omitted and filed separately.\n"
+        "2\n"
+        "Source: ACME CORP, 10-K, 1/2/2020\n"
+        "PROVISION OF SERVICES 2.1 Services. Provider shall provide the services."
+    )
+    assert title_of(text) == "Provision of Services"
+
+
+def test_only_the_opening_lines_are_searched():
+    text = "\n".join(f"{i}" for i in range(1, 60)) + "\nLATE AGREEMENT\n"
+    assert title_of(text) == "1"  # nothing usable in the first 40 lines: first line
 
 
 # ---------- DocumentStore.list_summaries (fresh store: no other tests' docs) ----------
@@ -48,7 +130,7 @@ def test_summary_fields():
     (s,) = store.list_summaries()
     assert s.id == doc.id
     assert s.version == 1
-    assert s.title == "MASTER SERVICES AGREEMENT"
+    assert s.title == "Master Services Agreement"
     assert s.length == len(MSA)
     assert s.last_change is None  # version 1 has no change to show
 
@@ -86,11 +168,12 @@ def test_list_documents_route_shape():
     assert item == {
         "id": created["id"],
         "version": 1,
-        "title": "MASTER SERVICES AGREEMENT",
+        "title": "Master Services Agreement",
         "length": len(MSA),
         "createdAt": created["createdAt"],
         "updatedAt": created["updatedAt"],
         "lastChange": None,
+        "pendingSuggestions": {"total": 0, "agent": 0},
     }
     assert "text" not in item
 
@@ -101,8 +184,8 @@ def test_list_documents_after_a_change():
         f"/documents/{created['id']}/changes",
         json={
             "baseVersion": 1,
-            "author": "redline-agent",
-            "authorType": "agent",
+            "author": "Reviewer",
+            "authorType": "human",
             "reason": "45-day terms",
             "changes": [{"target": {"text": "30 days"}, "replacement": "45 days"}],
         },
@@ -112,8 +195,8 @@ def test_list_documents_after_a_change():
     assert items[0]["version"] == 2
     assert items[0]["lastChange"] == {
         "version": 2,
-        "author": "redline-agent",
-        "authorType": "agent",
+        "author": "Reviewer",
+        "authorType": "human",
         "reason": "45-day terms",
         "createdAt": changed["updatedAt"],
         "changeCount": 1,

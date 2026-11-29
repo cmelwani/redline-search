@@ -134,7 +134,7 @@ def test_failed_change_leaves_search_unchanged():
 
 
 def test_search_then_edit_round_trip():
-    """What the agent does: search, then send the hit back as a change."""
+    """Search, then send the hit back as a change (a person; the agent would suggest)."""
     doc = create_doc("Fees are due within 30 days. Notice takes 30 days.")
     hit = client.get(f"/documents/{doc['id']}/search", params={"q": "30 days"}).json()[
         "hits"

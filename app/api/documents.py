@@ -12,9 +12,11 @@ from app.models import (
     HistoryEntryOut,
     HistoryResponse,
     LastChangeOut,
+    PendingSuggestionsOut,
     TextTargetIn,
 )
-from app.store import Document, DocumentSummary, store
+from app.errors import AgentMustSuggestError
+from app.store import Document, DocumentSummary, store, title_of
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -26,6 +28,7 @@ def to_response(doc: Document) -> DocumentResponse:
     return DocumentResponse(
         id=doc.id,
         version=doc.version,
+        title=title_of(doc.text),
         text=doc.text,
         created_at=doc.created_at,
         updated_at=doc.updated_at,
@@ -74,6 +77,9 @@ def to_summary_out(s: DocumentSummary) -> DocumentSummaryOut:
             if last is not None
             else None
         ),
+        pending_suggestions=PendingSuggestionsOut(
+            total=s.pending_suggestions, agent=s.pending_agent_suggestions
+        ),
     )
 
 
@@ -100,6 +106,24 @@ def get_document(document_id: str) -> DocumentResponse:
 def apply_document_changes(
     document_id: str, body: ApplyChangesRequest
 ) -> ApplyChangesResponse:
+    """Apply a batch of changes directly. Only people may do this.
+
+    Policy, approve before apply: the agent's work never reaches the contract
+    without a human accepting it. So an agent's request here is refused (403
+    AGENT_MUST_SUGGEST); it must use POST /documents/{id}/suggestions instead.
+    An accepted suggestion is still applied credited to the agent, but that
+    goes through store.accept_suggestion, not this route.
+
+    The prototype has no authentication, so authorType is asserted by the
+    client. In production the agent's identity would come from its API key,
+    and this check would be enforced on that identity rather than the field.
+    """
+    if body.author_type == "agent":
+        raise AgentMustSuggestError(
+            "The agent cannot change a document directly. Propose the change with "
+            f"POST /documents/{document_id}/suggestions; a person accepts or rejects it.",
+            details={"documentId": document_id, "use": f"/documents/{document_id}/suggestions"},
+        )
     changes = [to_engine_change(c) for c in body.changes]
     doc, result = store.apply(
         document_id,

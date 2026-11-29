@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Sample requests: every endpoint, the search -> edit workflow, and each error.
+# Sample requests: every endpoint, the search -> edit workflow, suggestions, and each error.
+# Policy: only people change a document directly; the agent only suggests (403 otherwise).
 #
 # Each step prints the request, the status (checked against what's expected)
 # and the response. It creates its own document, so it runs against any server.
@@ -73,11 +74,11 @@ section "5. Search one document, paginated"
 request 200 GET "/documents/$DOC/search?q=customer&limit=1&offset=1"
 
 
-section "6. Apply a batch of changes (all-or-nothing): context, range, and occurrence \"all\""
+section "6. A person applies a batch of changes directly (all-or-nothing): context, range, and occurrence \"all\""
 request 201 POST "/documents/$DOC/changes" '{
   "baseVersion": 1,
-  "author": "redline-agent",
-  "authorType": "agent",
+  "author": "Reviewer",
+  "authorType": "human",
   "reason": "Playbook: 45-day payment terms; party renamed",
   "changes": [
     {"target": {"text": "30 days", "context": "within 30 days."}, "replacement": "45 days"},
@@ -91,7 +92,7 @@ section "7. History: one entry per version, with what changed, why, and by whom 
 request 200 GET "/documents/$DOC/changes"
 
 
-section "8. The agent workflow: search, then send the hit back as a change"
+section "8. Search, then send the hit back as a change (a person here; the agent would suggest it, see 18)"
 request 200 GET "/documents/$DOC/search?q=30%20days"
 # Build the change from the first hit. Python writes the JSON, so a matchedText
 # containing quotes or a line break (e.g. "30\ndays") is still escaped correctly.
@@ -100,8 +101,8 @@ import json, sys
 hit = json.load(open(sys.argv[1]))["hits"][0]
 print(json.dumps({
     "baseVersion": hit["version"],
-    "author": "redline-agent",
-    "authorType": "agent",
+    "author": "Reviewer",
+    "authorType": "human",
     "changes": [{"target": {"text": hit["matchedText"], "occurrence": hit["occurrence"]},
                  "replacement": "60 days"}],
 }, indent=2))' "$RESPONSE")
@@ -119,6 +120,10 @@ request 400 POST "/documents/$DOC/changes" \
 section "10b. Errors: 400 INVALID_PAYLOAD (authorType must be \"agent\" or \"human\")"
 request 400 POST "/documents/$DOC/changes" \
   '{"baseVersion": 3, "authorType": "robot", "changes": [{"target": {"text": "Client", "occurrence": 1}, "replacement": "Buyer"}]}'
+
+section "10c. Errors: 403 AGENT_MUST_SUGGEST (the agent cannot change a document directly; it must suggest)"
+request 403 POST "/documents/$DOC/changes" \
+  '{"baseVersion": 3, "author": "redline-agent", "authorType": "agent", "changes": [{"target": {"text": "Client", "occurrence": 1}, "replacement": "Buyer"}]}'
 
 section "11. Errors: 400 INVALID_PAYLOAD (search query with no words)"
 request 400 GET "/search?q=%21%21%21"
@@ -147,6 +152,51 @@ request 422 POST "/documents/$DOC/changes" \
 section "17. Errors: 422 INVALID_RANGE"
 request 422 POST "/documents/$DOC/changes" \
   '{"baseVersion": 3, "changes": [{"target": {"start": 0, "end": 99999}, "replacement": "x"}]}'
+
+
+section "18. Suggestions: how the agent proposes changes; they wait for a person to accept or reject (the document does not change)"
+# Positions are code points in the CURRENT version (3 after the steps above).
+TEXT=$(curl -s "$BASE_URL/documents/$DOC" | python3 -c 'import json, sys; print(json.load(sys.stdin)["text"])')
+SUGGESTIONS=$(python3 -c '
+import json, sys
+text = sys.argv[1]
+def at(needle, replacement, note):
+    start = text.index(needle)
+    return {"start": start, "end": start + len(needle), "replacement": replacement, "note": note}
+print(json.dumps({
+    "baseVersion": 3,
+    "author": "redline-agent",
+    "authorType": "agent",
+    "suggestions": [
+        at("Client fee", "Client fees", "Plural: there is more than one fee."),
+        at("terminate", "terminate this Agreement", None),
+    ],
+}, indent=2))' "$TEXT")
+request 201 POST "/documents/$DOC/suggestions" "$SUGGESTIONS"
+SUG1=$(field suggestions.0.id)
+SUG2=$(field suggestions.1.id)
+
+section "19. List pending suggestions (status=pending|accepted|rejected|outdated|all)"
+request 200 GET "/documents/$DOC/suggestions?status=pending"
+
+section "20. Add or change the note on a suggestion"
+request 200 PATCH "/documents/$DOC/suggestions/$SUG2" '{"note": "Say what is being terminated."}'
+
+section "21. Accept one: applied as a new version (v4), credited to the agent, note as the reason"
+request 200 POST "/documents/$DOC/suggestions/$SUG1/accept" '{"reviewer": "Reviewer"}'
+
+section "22. Reject the other (its position had already moved with the accepted edit)"
+request 200 POST "/documents/$DOC/suggestions/$SUG2/reject" '{"reviewer": "Reviewer"}'
+
+section "23. Errors: 409 SUGGESTION_NOT_PENDING (already rejected)"
+request 409 POST "/documents/$DOC/suggestions/$SUG2/accept"
+
+section "24. Errors: 404 SUGGESTION_NOT_FOUND"
+request 404 POST "/documents/$DOC/suggestions/sug_missing/accept"
+
+section "25. Errors: 400 INVALID_PAYLOAD (a suggestion must change something)"
+request 400 POST "/documents/$DOC/suggestions" \
+  '{"baseVersion": 4, "suggestions": [{"start": 0, "end": 0, "replacement": ""}]}'
 
 
 section "Done"

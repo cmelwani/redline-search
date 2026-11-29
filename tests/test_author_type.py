@@ -39,7 +39,8 @@ def test_author_type_defaults_to_human():
     assert summary(doc_id)["lastChange"]["authorType"] == "human"
 
 
-def test_agent_is_stored_and_returned():
+def test_agent_change_is_403_and_saves_nothing():
+    """Approve before apply: the agent may only suggest, never change directly."""
     doc_id = create_doc()
     r = client.post(
         f"/documents/{doc_id}/changes",
@@ -50,7 +51,34 @@ def test_agent_is_stored_and_returned():
             "changes": CHANGE,
         },
     )
-    assert r.status_code == 201
+    assert r.status_code == 403
+    body = r.json()
+    assert body["errorCode"] == "AGENT_MUST_SUGGEST"
+    assert f"/documents/{doc_id}/suggestions" in body["error"]
+    doc = client.get(f"/documents/{doc_id}").json()
+    assert (doc["version"], doc["text"]) == (1, TEXT)
+    assert [v["authorType"] for v in history(doc_id)] == ["human"]
+    assert client.get(f"/documents/{doc_id}/search", params={"q": "45"}).json()[
+        "total"
+    ] == 0
+
+
+def test_accepted_agent_suggestion_is_recorded_as_agent():
+    doc_id = create_doc()
+    start = TEXT.index("30 days")
+    (s,) = client.post(
+        f"/documents/{doc_id}/suggestions",
+        json={
+            "baseVersion": 1,
+            "author": "redline-agent",
+            "authorType": "agent",
+            "suggestions": [
+                {"start": start, "end": start + len("30 days"), "replacement": "45 days"}
+            ],
+        },
+    ).json()["suggestions"]
+    r = client.post(f"/documents/{doc_id}/suggestions/{s['id']}/accept")
+    assert r.status_code == 200
     versions = history(doc_id)
     assert [v["authorType"] for v in versions] == ["human", "agent"]
     assert versions[1]["author"] == "redline-agent"
@@ -58,12 +86,20 @@ def test_agent_is_stored_and_returned():
     assert (last["version"], last["authorType"]) == (2, "agent")
 
 
-def test_human_after_agent_is_the_latest():
+def test_human_after_accepted_agent_suggestion_is_the_latest():
     doc_id = create_doc()
-    client.post(
-        f"/documents/{doc_id}/changes",
-        json={"baseVersion": 1, "authorType": "agent", "changes": CHANGE},
-    )
+    start = TEXT.index("30 days")
+    (s,) = client.post(
+        f"/documents/{doc_id}/suggestions",
+        json={
+            "baseVersion": 1,
+            "authorType": "agent",
+            "suggestions": [
+                {"start": start, "end": start + len("30 days"), "replacement": "45 days"}
+            ],
+        },
+    ).json()["suggestions"]
+    client.post(f"/documents/{doc_id}/suggestions/{s['id']}/accept")
     client.post(
         f"/documents/{doc_id}/changes",
         json={
@@ -90,6 +126,8 @@ def test_invalid_author_type_is_400_and_saves_nothing():
 
 
 def test_store_records_author_type():
+    # The store itself accepts "agent": that is how an accepted suggestion is
+    # credited. Only the API route refuses an agent's direct change.
     store = DocumentStore()
     doc = store.create(TEXT)
     store.apply(

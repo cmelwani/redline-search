@@ -13,7 +13,7 @@ from pydantic import (
 from pydantic.alias_generators import to_camel
 
 from app.core.changes import MAX_CHANGES_PER_BATCH
-from app.store import AuthorType
+from app.store import AuthorType, SuggestionStatus
 
 
 class ApiModel(BaseModel):
@@ -38,6 +38,7 @@ class CreateDocumentRequest(RequestModel):
 class DocumentResponse(ApiModel):
     id: str
     version: int
+    title: str  # display title: first line, all-capitals made readable
     text: str
     created_at: datetime
     updated_at: datetime
@@ -52,6 +53,13 @@ class LastChangeOut(ApiModel):
     change_count: int
 
 
+class PendingSuggestionsOut(ApiModel):
+    """How many suggestions wait for review, and how many of those the agent made."""
+
+    total: int
+    agent: int
+
+
 class DocumentSummaryOut(ApiModel):
     id: str
     version: int
@@ -60,6 +68,7 @@ class DocumentSummaryOut(ApiModel):
     created_at: datetime
     updated_at: datetime
     last_change: LastChangeOut | None
+    pending_suggestions: PendingSuggestionsOut
 
 
 # ---------- Changes: request ----------
@@ -103,12 +112,12 @@ class ChangeIn(RequestModel):
 
 
 class ApplyChangesRequest(RequestModel):
-    """A batch of changes to one version of a document.
+    """A batch of changes to one version of a document, made by a person.
 
-    author_type ("authorType" in JSON) says whether the redlining agent or a
-    person made the change, so reviewers can tell them apart. It defaults to
-    "human": an unlabeled change is treated as one a person must stand behind,
-    never silently attributed to the agent.
+    author_type ("authorType" in JSON) defaults to "human". "agent" is still
+    a valid value but is refused with 403 AGENT_MUST_SUGGEST: the agent may
+    only suggest (see POST /documents/{id}/suggestions), so its work never
+    reaches the contract without a human accepting it.
 
     The prototype has no authentication, so the client asserts this. In
     production it would come from authentication instead (an agent's API key
@@ -173,3 +182,63 @@ class SearchResponse(ApiModel):
     limit: int
     offset: int
     hits: list[SearchHitOut]
+
+
+# ---------- Suggestions ----------
+
+
+class SuggestionIn(RequestModel):
+    start: StrictInt = Field(ge=0)
+    end: StrictInt = Field(ge=0)
+    replacement: str
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class CreateSuggestionsRequest(RequestModel):
+    """Suggestions on the CURRENT version. Nothing changes until one is accepted.
+
+    Positions are code points in the version named by base_version, which
+    must be the current one. Like a change batch, the suggestions in one
+    request must not overlap each other.
+    """
+
+    base_version: StrictInt = Field(ge=1)
+    suggestions: list[SuggestionIn] = Field(
+        min_length=1, max_length=MAX_CHANGES_PER_BATCH
+    )
+    author: str | None = Field(default=None, max_length=200)
+    author_type: AuthorType = "human"
+
+
+class UpdateSuggestionRequest(RequestModel):
+    note: str | None = Field(max_length=2000)  # null or "" clears it
+
+
+class ResolveSuggestionRequest(RequestModel):
+    reviewer: str | None = Field(default=None, max_length=200)
+
+
+class SuggestionOut(ApiModel):
+    id: str
+    document_id: str
+    start: int
+    end: int
+    old_text: str
+    replacement: str
+    note: str | None
+    author: str | None
+    author_type: AuthorType
+    status: SuggestionStatus
+    base_version: int
+    created_at: datetime
+    resolved_at: datetime | None
+    resolved_by: str | None
+
+
+class SuggestionListResponse(ApiModel):
+    suggestions: list[SuggestionOut]
+
+
+class AcceptSuggestionResponse(ApiModel):
+    document: DocumentResponse
+    suggestion: SuggestionOut

@@ -39,6 +39,13 @@ class DocumentNotFoundError(ApiError):
     error_code = "DOCUMENT_NOT_FOUND"
 
 
+class AgentMustSuggestError(ApiError):
+    """The agent tried to change a document directly; it may only suggest."""
+
+    status_code = 403
+    error_code = "AGENT_MUST_SUGGEST"
+
+
 class VersionConflictError(ApiError):
     status_code = 409
     error_code = "VERSION_CONFLICT"
@@ -62,3 +69,21 @@ class OverlappingChangesError(ApiError):
 class InvalidRangeError(ApiError):
     status_code = 422
     error_code = "INVALID_RANGE"
+
+
+# ---------- Suggestions ----------
+
+
+class SuggestionNotFoundError(ApiError):
+    status_code = 404
+    error_code = "SUGGESTION_NOT_FOUND"
+
+
+class SuggestionNotPendingError(ApiError):
+    status_code = 409
+    error_code = "SUGGESTION_NOT_PENDING"
+
+
+class OverlappingSuggestionError(ApiError):
+    status_code = 422
+    error_code = "OVERLAPPING_SUGGESTION"
