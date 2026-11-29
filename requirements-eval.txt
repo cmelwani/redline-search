@@ -1,0 +1,7 @@
+# Extra packages for the retrieval test's embedding search (scripts/eval_retrieval.py).
+# The app itself only needs requirements.txt. Large: pulls in PyTorch.
+#   .venv/bin/python -m pip install -r requirements-eval.txt
+-r requirements.txt
+numpy==2.5.5
+sentence-transformers==6.3.0
+torch==2.15.0
