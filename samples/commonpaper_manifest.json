@@ -1,0 +1,76 @@
+{
+  "source": "Common Paper standard agreements, https://commonpaper.com/standards/",
+  "license": "CC BY 4.0",
+  "agreements": [
+    {
+      "repo": "CommonPaper/CSA",
+      "commit": "3efceb01e3c8bfb7b302a5f34975aa2b084026a3",
+      "path": "CSA.md",
+      "title": "Cloud Service Agreement",
+      "sha256": "cd8015f5f0a2030b424acd5f3efbaef12ffc0a6e269d57db6b8aad42bb1d5e28"
+    },
+    {
+      "repo": "CommonPaper/Mutual-NDA",
+      "commit": "2a3068b6c0ab6015c440f541d5b215bc3ac2f4cb",
+      "path": "Mutual-NDA.md",
+      "title": "Mutual Non-Disclosure Agreement",
+      "sha256": "51accb97035821280371ff3088871e3866927ef0ce60e64ed5244883f11b6cfe"
+    },
+    {
+      "repo": "CommonPaper/SLA",
+      "commit": "5b0e6336f058a66c4976d70ecabf1f5fb9ef3af4",
+      "path": "sla.md",
+      "title": "Service Level Agreement",
+      "sha256": "6dd783192c644bdc1f00849d27e294578af11cd06148c7b566805ebef38f026a"
+    },
+    {
+      "repo": "CommonPaper/DPA",
+      "commit": "9f1c40d3fb0bb900397a919d058a9c0870f6b0f0",
+      "path": "DPA.md",
+      "title": "Data Processing Agreement",
+      "sha256": "b4aa93c94bcb4da763fc2338406d3aec2ac1f0a6e32612f114121d609dece05a"
+    },
+    {
+      "repo": "CommonPaper/Design-Partner-Agreement",
+      "commit": "ab676a7a4b68ae84f1cfdba9f49a514d3aaa6694",
+      "path": "design-partner-agreement.md",
+      "title": "Design Partner Agreement",
+      "sha256": "778f8432394241e37157cb3951a5b048edbf40aac8a6a3948a1c78bc44fc6bab"
+    },
+    {
+      "repo": "CommonPaper/PSA",
+      "commit": "3fb650a72d229f6d6e6d64abebae5e83c6699535",
+      "path": "psa.md",
+      "title": "Professional Services Agreement",
+      "sha256": "cc11a7dd556e0c1512aed33516dd9d283e5db276e55123a142706ef3ec7f0f1e"
+    },
+    {
+      "repo": "CommonPaper/Partnership-Agreement",
+      "commit": "6edeb5a285206893cfd0ac482267db44d90f317c",
+      "path": "Partnership-Agreement.md",
+      "title": "Partnership Agreement",
+      "sha256": "87400796568ab676c324b9a5f561432dd3f0f8114ef68a748ab188f642912da3"
+    },
+    {
+      "repo": "CommonPaper/BAA",
+      "commit": "5f1fd992df1d0c78bf69997e1881e4107fa75695",
+      "path": "BAA.md",
+      "title": "Business Associate Agreement",
+      "sha256": "2f8f61068ea5284a7cc8857c3fa049ec10a12bed83aa93ed27991f917f338a8c"
+    },
+    {
+      "repo": "CommonPaper/Software-License-Agreement",
+      "commit": "8ea7de38148a8a0c235b7aaf31487028c2e519ca",
+      "path": "Software-License-Agreement.md",
+      "title": "Software License Agreement",
+      "sha256": "808bc3662d7e65b9d52ae3b76cf0a0b71a4c5be2e41191871b37453895840365"
+    },
+    {
+      "repo": "CommonPaper/Pilot-Agreement",
+      "commit": "5e7cdd4678cd9d6b3178872cce4a01d632f41f14",
+      "path": "Pilot-Agreement.md",
+      "title": "Pilot Agreement",
+      "sha256": "a7cf8decf157093a0d0acd1f35668980c7667e06de6aae3798b996397752b0c3"
+    }
+  ]
+}

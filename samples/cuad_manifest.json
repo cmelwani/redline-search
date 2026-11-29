@@ -1,0 +1,571 @@
+{
+  "source": "CUAD v1, The Atticus Project, https://www.atticusprojectai.org/cuad",
+  "license": "CC BY 4.0",
+  "archive": {
+    "url": "https://zenodo.org/records/4595826/files/CUAD_v1.zip?download=1",
+    "sha256": "88b694d99007d39777fa44cd72daf8297773d285dc3eab0091ba32078888d18e",
+    "folder": "CUAD_v1/full_contract_txt/"
+  },
+  "contracts": [
+    {
+      "file": "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt",
+      "type": "Affiliate",
+      "chars": 109014,
+      "labels": 63,
+      "sha256": "e7af6c31ad15625052cf5a166db30aa312faac61927e34cc9675adf418e61076"
+    },
+    {
+      "file": "LinkPlusCorp_20050802_8-K_EX-10_3240252_EX-10_Affiliate Agreement.txt",
+      "type": "Affiliate",
+      "chars": 25619,
+      "labels": 32,
+      "sha256": "da75700725405f8d45f3ab218cbbc4127d026cc99099735d24db4f9f8b30a239"
+    },
+    {
+      "file": "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt",
+      "type": "Affiliate",
+      "chars": 69973,
+      "labels": 49,
+      "sha256": "920be40f24a6f9ac6cd8a438ef3932ae275589b0433f6a7a55241cf8ea865495"
+    },
+    {
+      "file": "ALLIANCEBANCORPINCOFPENNSYLVANIA_10_18_2006-EX-1.2-AGENCY AGREEMENT.txt",
+      "type": "Agency",
+      "chars": 130256,
+      "labels": 24,
+      "sha256": "d22c5d084ff7502d7c26a83a243846a710547c26b117ec82d3a0ec60f2f896c7"
+    },
+    {
+      "file": "AMERICANPHYSICIANSCAPITALINC_03_31_2003-EX-10.26-AGENCY AGREEMENT.txt",
+      "type": "Agency",
+      "chars": 23999,
+      "labels": 25,
+      "sha256": "ed3202c56ebdb4ab0c8d408adcab35f678a063ca30b100329f47aacc2ba94020"
+    },
+    {
+      "file": "BIOPURECORP_06_30_1999-EX-10.13-AGENCY AGREEMENT.txt",
+      "type": "Agency",
+      "chars": 40590,
+      "labels": 28,
+      "sha256": "46efce0876517845139456fb334958c9d530b7ebdea2a955c1f693d432e591f0"
+    },
+    {
+      "file": "InvendaCorp_20000828_S-1A_EX-10.2_2588206_EX-10.2_Co-Branding Agreement.txt",
+      "type": "Co Branding",
+      "chars": 114759,
+      "labels": 63,
+      "sha256": "4db68fb78e12cf32dc661bfdbd17b177783b3af2570f0341efaae1bff0122e3e"
+    },
+    {
+      "file": "MusclepharmCorp_20170208_10-KA_EX-10.38_9893581_EX-10.38_Co-Branding Agreement.txt",
+      "type": "Co Branding",
+      "chars": 87795,
+      "labels": 72,
+      "sha256": "0545fc6a00b64d9bb75c36ab9ebc738d4c726f11fd000b2eed284fcaed0f55e5"
+    },
+    {
+      "file": "NeoformaInc_19991202_S-1A_EX-10.26_5224521_EX-10.26_Co-Branding Agreement.txt",
+      "type": "Co Branding",
+      "chars": 98907,
+      "labels": 70,
+      "sha256": "8a156f69e9ca6966c0f1d48c9a972d711b6cb7583b6c9c26c3fc7fe1e27bcf0a"
+    },
+    {
+      "file": "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt",
+      "type": "Collaboration",
+      "chars": 79052,
+      "labels": 40,
+      "sha256": "bb2ec4b603749b0897a4f22e273d94bdce7ba9b8bdcaf852a4ccb32b91d9f894"
+    },
+    {
+      "file": "SENMIAOTECHNOLOGYLTD_02_19_2019-EX-10.5-Collaboration Agreement.txt",
+      "type": "Collaboration",
+      "chars": 73890,
+      "labels": 33,
+      "sha256": "8da2c49973d8fb73e5107a17b76c10c7cbf38fdb97b6235e9ab77446c9c8de0a"
+    },
+    {
+      "file": "XENCORINC_10_25_2013-EX-10.24-COLLABORATION AGREEMENT (3).txt",
+      "type": "Collaboration",
+      "chars": 140106,
+      "labels": 66,
+      "sha256": "afa8a94a1c6252861882320a9d28516ea5b4b8a4e0215e9b2213f442a2528540"
+    },
+    {
+      "file": "DRIVENDELIVERIES,INC_05_22_2020-EX-10.4-CONSULTING AGREEMENT.txt",
+      "type": "Consulting",
+      "chars": 27899,
+      "labels": 24,
+      "sha256": "bae9c2a33cdb12e3ceed1036720847072bae4b80203c841a688b1ec5044a9ea9"
+    },
+    {
+      "file": "KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT.txt",
+      "type": "Consulting",
+      "chars": 18403,
+      "labels": 24,
+      "sha256": "aacd48ab914fdede120150e2da4e222b342fa4f963a830384f8c848e9bf738a9"
+    },
+    {
+      "file": "MEDALISTDIVERSIFIEDREIT,INC_05_18_2020-EX-10.1-CONSULTING AGREEMENT.txt",
+      "type": "Consulting",
+      "chars": 24315,
+      "labels": 34,
+      "sha256": "00d4100595b6258d4a0639b9640eb7054b500d84c0485dea9024a9bc76a8bdff"
+    },
+    {
+      "file": "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt",
+      "type": "Development",
+      "chars": 146058,
+      "labels": 56,
+      "sha256": "e6370745e927c1182c7c7425a6a984ad0d0ebc3439bc33d99cfc91c30bd381db"
+    },
+    {
+      "file": "FuelcellEnergyInc_20191106_8-K_EX-10.1_11868007_EX-10.1_Development Agreement.txt",
+      "type": "Development",
+      "chars": 105662,
+      "labels": 60,
+      "sha256": "c809f579e6b5b0da201af7300efc64f0afd7b0757e060bab1b625f80a8e29ee5"
+    },
+    {
+      "file": "LiquidmetalTechnologiesInc_20200205_8-K_EX-10.1_11968198_EX-10.1_Development Agreement.txt",
+      "type": "Development",
+      "chars": 83972,
+      "labels": 56,
+      "sha256": "4d133de7f434c2a615f0157c06df8785a82d98ca02aab46804b130131ec5efd7"
+    },
+    {
+      "file": "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt",
+      "type": "Distributor",
+      "chars": 70444,
+      "labels": 43,
+      "sha256": "ef5d06f1cc291342f84bfff8a40d561cdd843a025475ec71d78ebbd5b687f0b8"
+    },
+    {
+      "file": "LIMEENERGYCO_09_09_1999-EX-10-DISTRIBUTOR AGREEMENT.txt",
+      "type": "Distributor",
+      "chars": 54290,
+      "labels": 46,
+      "sha256": "95ea6fae5227f2424896bb354e9de452c7f05a85dc0acb72fa6bd72ebe37a236"
+    },
+    {
+      "file": "NETGEAR,INC_04_21_2003-EX-10.16-DISTRIBUTOR AGREEMENT.txt",
+      "type": "Distributor",
+      "chars": 41501,
+      "labels": 45,
+      "sha256": "1b4a0744754138176a7a3081a9c89a859248df2013a56f6ef13eeccbc264c9a1"
+    },
+    {
+      "file": "ScansourceInc_20190822_10-K_EX-10.38_11793958_EX-10.38_Distributor Agreement1.txt",
+      "type": "Distributor",
+      "chars": 84384,
+      "labels": 42,
+      "sha256": "78d91abf7c1efc2a3a2458c5257d3c6e3fd1ec36154a3342bf253b04f5cababc"
+    },
+    {
+      "file": "AMBASSADOREYEWEARGROUPINC_11_17_1997-EX-10.28-ENDORSEMENT AGREEMENT.txt",
+      "type": "Endorsement",
+      "chars": 39727,
+      "labels": 40,
+      "sha256": "8793df7d80cd6d2525fcacea4f92da688eae393a1e2a0ce42d72df552b608b6b"
+    },
+    {
+      "file": "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt",
+      "type": "Endorsement",
+      "chars": 48410,
+      "labels": 35,
+      "sha256": "1510ddf504647e19470bab2f0046771166aed262af311bd99e5b6809b49ec15d"
+    },
+    {
+      "file": "WOMENSGOLFUNLIMITEDINC_03_29_2000-EX-10.13-ENDORSEMENT AGREEMENT.txt",
+      "type": "Endorsement",
+      "chars": 32371,
+      "labels": 48,
+      "sha256": "4409b6e45aec52486aef45e86a94f12aaa5c36246a131e1d7311585a9d37ad39"
+    },
+    {
+      "file": "GOOSEHEADINSURANCE,INC_04_02_2018-EX-10.6-Franchise Agreement.txt",
+      "type": "Franchise",
+      "chars": 300768,
+      "labels": 97,
+      "sha256": "0c6be355977150d83d8f1ee5dd30f176e637a4e02df72b731131860b079f1b41"
+    },
+    {
+      "file": "HOSPITALITYINVESTORSTRUST,INC_04_07_2014-EX-10.26-FRANCHISE AGREEMENT.txt",
+      "type": "Franchise",
+      "chars": 146992,
+      "labels": 49,
+      "sha256": "f5694a4ed68e476c2e15b37054373b6a5098bd8309df1aa780a486868342c4e1"
+    },
+    {
+      "file": "INTERNATIONALFASTFOODCORP_04_04_1997-EX-99-FRANCHISE AGREEMENT.txt",
+      "type": "Franchise",
+      "chars": 116873,
+      "labels": 65,
+      "sha256": "0ef1b1b1d8a08f46d1c053f1faa1daaf0a1cf5d7c259c344faa2d46a3c80982a"
+    },
+    {
+      "file": "SoupmanInc_20150814_8-K_EX-10.1_9230148_EX-10.1_Franchise Agreement1.txt",
+      "type": "Franchise",
+      "chars": 144235,
+      "labels": 81,
+      "sha256": "9009d53b3f1c416872fa6d70cdc98940f7c62f25523b76b3fe231f0e11b3d0dc"
+    },
+    {
+      "file": "BEYONDCOMCORP_08_03_2000-EX-10.2-CO-HOSTING AGREEMENT.txt",
+      "type": "Hosting",
+      "chars": 58300,
+      "labels": 33,
+      "sha256": "366791ae1ac1b2c163c069d3afed275ba3129a65574609fba9e94e56e66de9e4"
+    },
+    {
+      "file": "CORIOINC_07_20_2000-EX-10.5-LICENSE AND HOSTING AGREEMENT.txt",
+      "type": "Hosting",
+      "chars": 62324,
+      "labels": 53,
+      "sha256": "01ce3afc80c5e4c08465c0f361e4c19bf2989d4e9657091af2cb32ecd9aea4c0"
+    },
+    {
+      "file": "HEALTHGATEDATACORP_11_24_1999-EX-10.1-HOSTING AND MANAGEMENT AGREEMENT (1).txt",
+      "type": "Hosting",
+      "chars": 148691,
+      "labels": 51,
+      "sha256": "8180c54f224250c10362b5d159032157a5d30a1821b0897f392c971a8764925a"
+    },
+    {
+      "file": "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT.txt",
+      "type": "IP",
+      "chars": 69759,
+      "labels": 49,
+      "sha256": "8ff1a7503594d70ad15a6cdad9242ff5d5d8ca9db2e75074d02834d9b1b47b3d"
+    },
+    {
+      "file": "ArmstrongFlooringInc_20190107_8-K_EX-10.2_11471795_EX-10.2_Intellectual Property Agreement.txt",
+      "type": "IP",
+      "chars": 56858,
+      "labels": 51,
+      "sha256": "4311463a9da996c008b3c16e323d32c517ed1b785f283a30ee1aceccacf90558"
+    },
+    {
+      "file": "BABCOCK_WILCOXENTERPRISES,INC_08_04_2015-EX-10.17-INTELLECTUAL PROPERTY AGREEMENT between THE BABCOCK _ WILCOX COMPANY and BABCOCK _ WILCOX ENTERPRISES, INC..txt",
+      "type": "IP",
+      "chars": 112447,
+      "labels": 55,
+      "sha256": "670816cb31e329a198638a46a32531b4db03129fd8471203a3772e8d33cdcf1f"
+    },
+    {
+      "file": "IGENEBIOTECHNOLOGYINC_05_13_2003-EX-1-JOINT VENTURE AGREEMENT.txt",
+      "type": "Joint Venture",
+      "chars": 70625,
+      "labels": 28,
+      "sha256": "3413f2b63169639f157ba60f663245197e24310c269c443267db6af0e4707708"
+    },
+    {
+      "file": "KIROMICBIOPHARMA,INC_04_08_2020-EX-10.28-JOINT VENTURE AGREEMENT.txt",
+      "type": "Joint Venture",
+      "chars": 36610,
+      "labels": 25,
+      "sha256": "5d49e97e8deb2ed6d588cdc8604572b6d70ffbe137f42be03a0548c1441e8d6b"
+    },
+    {
+      "file": "TRANSPHORM,INC_02_14_2020-EX-10.12(1)-JOINT VENTURE AGREEMENT.txt",
+      "type": "Joint Venture",
+      "chars": 95181,
+      "labels": 35,
+      "sha256": "c24b749849b2bd9c4f668df4f855f715f0e1fd00137ec07ea7cc283f14d58025"
+    },
+    {
+      "file": "GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement1.txt",
+      "type": "License",
+      "chars": 112794,
+      "labels": 68,
+      "sha256": "ed6d0e01ab253bf488839d449bc4a98ad1c1d99b0f098c7d09e86b040b24a2ab"
+    },
+    {
+      "file": "PlayboyEnterprisesInc_20090220_10-QA_EX-10.2_4091580_EX-10.2_Content License Agreement_ Marketing Agreement_ Sales-Purchase Agreement1.txt",
+      "type": "License",
+      "chars": 117118,
+      "labels": 70,
+      "sha256": "cb53054735cbbd216f4c96ff4ddcb0d36713de751760ee0b97e33c2c76555d21"
+    },
+    {
+      "file": "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt",
+      "type": "License",
+      "chars": 59089,
+      "labels": 54,
+      "sha256": "633730271ed5a6b43ae1f54c01d6760b01d3442f4802679c8dcfa08078e7d937"
+    },
+    {
+      "file": "STARTECGLOBALCOMMUNICATIONSCORP_11_16_1998-EX-10.30-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt",
+      "type": "Maintenance",
+      "chars": 116260,
+      "labels": 74,
+      "sha256": "cf04de080570e4ba426c11eaba774f54552c9f8f3dfba54f655473b80cbac9da"
+    },
+    {
+      "file": "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt",
+      "type": "Maintenance",
+      "chars": 94266,
+      "labels": 62,
+      "sha256": "b86a8e64c553d03a982cc5f149435f29181e309db400ff250ed850599a01b225"
+    },
+    {
+      "file": "TELKOMSALTD_01_30_2003-EX-10-LICENCE AND MAINTENANCE AGREEMENT.txt",
+      "type": "Maintenance",
+      "chars": 105748,
+      "labels": 49,
+      "sha256": "b06cfa7dd295bc09dd7e7ed8142e79e9a853009d2550c4780a5cc9a514ad6ed9"
+    },
+    {
+      "file": "KitovPharmaLtd_20190326_20-F_EX-4.15_11584449_EX-4.15_Manufacturing Agreement.txt",
+      "type": "Manufacturing",
+      "chars": 57436,
+      "labels": 36,
+      "sha256": "7c3032699fe54a5e2c82716545279f4b173b548b79f659841c5689b18f64a058"
+    },
+    {
+      "file": "Magenta Therapeutics, Inc. - Master Development and Manufacturing Agreement.txt",
+      "type": "Manufacturing",
+      "chars": 73598,
+      "labels": 33,
+      "sha256": "eec65fcd95132c215de5d757ae80e7e6e048af2e33343f6e15a9eadbc75627f5"
+    },
+    {
+      "file": "Sonos, Inc. - Manufacturing Agreement .txt",
+      "type": "Manufacturing",
+      "chars": 109219,
+      "labels": 53,
+      "sha256": "3d9aff615a747ad43e65e81bd0786d96efcff7bcfde886f5e1363c068bf899c5"
+    },
+    {
+      "file": "UpjohnInc_20200121_10-12G_EX-2.6_11948692_EX-2.6_Manufacturing Agreement_ Supply Agreement.txt",
+      "type": "Manufacturing",
+      "chars": 225094,
+      "labels": 95,
+      "sha256": "d89ff42b33c8d92c367ed43c67b9213fbc4ac2df1a489a76cc60992e6ee1b9b1"
+    },
+    {
+      "file": "AudibleInc_20001113_10-Q_EX-10.32_2599586_EX-10.32_Co-Branding Agreement_ Marketing Agreement_ Investment Distribution Agreement.txt",
+      "type": "Marketing",
+      "chars": 77102,
+      "labels": 47,
+      "sha256": "5cb5b5a5e08db4d12897c2277e8ea9986c3eb83a789b02511339950772905d2a"
+    },
+    {
+      "file": "Monsanto Company - SECOND A_R EXCLUSIVE AGENCY AND MARKETING AGREEMENT .txt",
+      "type": "Marketing",
+      "chars": 221382,
+      "labels": 95,
+      "sha256": "23efebbaa834db98f870bf4659ac32f37fe481ddddd32dee560f343aefc8c270"
+    },
+    {
+      "file": "PACIRA PHARMACEUTICALS, INC. - A_R STRATEGIC LICENSING, DISTRIBUTION AND MARKETING AGREEMENT .txt",
+      "type": "Marketing",
+      "chars": 145168,
+      "labels": 83,
+      "sha256": "0a0920ff8b1ac696c1c2747491a9cb00e9babe149ccf6a396a943acdc78f1b84"
+    },
+    {
+      "file": "XpresspaGroupInc_20190401_10-K_EX-10.28_11599457_EX-10.28_Marketing Agreement.txt",
+      "type": "Marketing",
+      "chars": 52106,
+      "labels": 49,
+      "sha256": "92fd854aaedfc9d3cd2b414eedeb115e929352e7f04b12c96066a26043466ddf"
+    },
+    {
+      "file": "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT.txt",
+      "type": "Non Compete Non Solicit",
+      "chars": 22700,
+      "labels": 21,
+      "sha256": "c1c3668fe4a3a44599de2e66dc724a948163944c2cd92b73e810e9cfd6ede6ed"
+    },
+    {
+      "file": "WESTERN COPPER - NON-COMPETITION AGREEMENT.txt",
+      "type": "Non Compete Non Solicit",
+      "chars": 16402,
+      "labels": 17,
+      "sha256": "d148e0be306beafca1731bbda95efdd7d3fa21be087c5b1a56bdd51b3433f9aa"
+    },
+    {
+      "file": "OASYSMOBILE,INC_07_05_2001-EX-10.17-OUTSOURCING AGREEMENT.txt",
+      "type": "Outsourcing",
+      "chars": 58860,
+      "labels": 47,
+      "sha256": "7c6e1cf6dd98979a0f32ffca628d15a3b51e560ed675bb7ae051a088c8a89fc7"
+    },
+    {
+      "file": "ParatekPharmaceuticalsInc_20170505_10-KA_EX-10.29_10323872_EX-10.29_Outsourcing Agreement.txt",
+      "type": "Outsourcing",
+      "chars": 114893,
+      "labels": 46,
+      "sha256": "dcd5345df0e45ae2954d2601ceacb0eec003128ec081ff4a8888ad9025f449d3"
+    },
+    {
+      "file": "TRICITYBANKSHARESCORP_05_15_1998-EX-10-OUTSOURCING AGREEMENT.txt",
+      "type": "Outsourcing",
+      "chars": 101639,
+      "labels": 38,
+      "sha256": "5ace7a03650252f3f2a08d44b3bf4c689d6b9e1bc62a90a455a23bcb4e484b02"
+    },
+    {
+      "file": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt",
+      "type": "Promotion",
+      "chars": 24999,
+      "labels": 27,
+      "sha256": "977154e5d3a369d6eba47a390737030f8a6482bdf1a28dff81ca0427baac2ad3"
+    },
+    {
+      "file": "SigaTechnologiesInc_20190603_8-K_EX-10.1_11695818_EX-10.1_Promotion Agreement.txt",
+      "type": "Promotion",
+      "chars": 144443,
+      "labels": 42,
+      "sha256": "810f6fdd8c93332806735652e91637e49aeaf529c71e50ec111977d08129224f"
+    },
+    {
+      "file": "WHITESMOKE,INC_11_08_2011-EX-10.26-PROMOTION AND DISTRIBUTION AGREEMENT.txt",
+      "type": "Promotion",
+      "chars": 70383,
+      "labels": 27,
+      "sha256": "8b34af224646d2837b3552c7380dd430403d3665a6141ef0bf5b1088e42fbb9a"
+    },
+    {
+      "file": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt",
+      "type": "Reseller",
+      "chars": 75389,
+      "labels": 43,
+      "sha256": "9c9e0d0d527428ea1b596e604397e2ad78a3e2cab07bb32e3015600c594b4163"
+    },
+    {
+      "file": "EhaveInc_20190515_20-F_EX-4.44_11678816_EX-4.44_License Agreement_ Reseller Agreement.txt",
+      "type": "Reseller",
+      "chars": 87070,
+      "labels": 62,
+      "sha256": "b7cbb5434c960e8501eee365924168a233ee7775b86fa34b5ecf6a826b196bb7"
+    },
+    {
+      "file": "WORLDWIDESTRATEGIESINC_11_02_2005-EX-10-RESELLER AGREEMENT.txt",
+      "type": "Reseller",
+      "chars": 84618,
+      "labels": 43,
+      "sha256": "70266f75d5c1e1e2d99f5d3c3035c68d20d81b320dca675616267a4ee793f8eb"
+    },
+    {
+      "file": "BICYCLETHERAPEUTICSPLC_03_10_2020-EX-10.11-SERVICE AGREEMENT.txt",
+      "type": "Service",
+      "chars": 57041,
+      "labels": 27,
+      "sha256": "f8438559b293e8223834f2d6d9d3fd9d7e74c2356132851878b970d840db8d29"
+    },
+    {
+      "file": "GpaqAcquisitionHoldingsInc_20200123_S-4A_EX-10.8_11951679_EX-10.8_Service Agreement.txt",
+      "type": "Service",
+      "chars": 55075,
+      "labels": 28,
+      "sha256": "9d8942925e1900a35876bf5398d788b28095ea16e207899b0e7d60afb9e44857"
+    },
+    {
+      "file": "ReynoldsConsumerProductsInc_20200121_S-1A_EX-10.22_11948918_EX-10.22_Service Agreement.txt",
+      "type": "Service",
+      "chars": 112910,
+      "labels": 26,
+      "sha256": "0ddc8b40e5ad7b4f6b1a9d2a921cc7ab2e5d4076a4dcd2575b10b59fc2e6f6d2"
+    },
+    {
+      "file": "HALITRON,INC_03_01_2005-EX-10.15-SPONSORSHIP AND DEVELOPMENT AGREEMENT.txt",
+      "type": "Sponsorship",
+      "chars": 30102,
+      "labels": 32,
+      "sha256": "ff6e2ef47b5248b8a14d7b01351e75be685a37e387293c0893668943eecfd4db"
+    },
+    {
+      "file": "IPAYMENT,INC_05_14_2007-EX-10.1-SPONSORSHIP AGREEMENT.txt",
+      "type": "Sponsorship",
+      "chars": 96662,
+      "labels": 34,
+      "sha256": "d5c79b7b079e516fade39ac224ac04ad983fcdf711ee0bc411ac221ae1fd78f6"
+    },
+    {
+      "file": "N2KINC_10_16_1997-EX-10.16-SPONSORSHIP AGREEMENT.txt",
+      "type": "Sponsorship",
+      "chars": 49518,
+      "labels": 40,
+      "sha256": "3d51fb71a4d06f8185ebfdb7c3feae4fa2935d9fc75951cdfc4aaff4b5733b07"
+    },
+    {
+      "file": "STAMPSCOMINC_06_24_1999-EX-10.18-SPONSORSHIP AGREEMENT.txt",
+      "type": "Sponsorship",
+      "chars": 40856,
+      "labels": 32,
+      "sha256": "9f065ac5ffd4d1c95be4c7e8f97967f77bc5689952f589429095e6a59003416f"
+    },
+    {
+      "file": "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt",
+      "type": "Strategic Alliance",
+      "chars": 101167,
+      "labels": 56,
+      "sha256": "f20f55c32b8c30c720f2aabb614592e0cf8beb74e9e6fa25ad78a3295bb0db56"
+    },
+    {
+      "file": "ENERGOUSCORP_03_16_2017-EX-10.24-STRATEGIC ALLIANCE AGREEMENT.txt",
+      "type": "Strategic Alliance",
+      "chars": 81926,
+      "labels": 67,
+      "sha256": "d2dcc7fa33b3143ae561025ba2e907e4c3d36a7ee3782f8b3d35744c7642a0f9"
+    },
+    {
+      "file": "MOELIS_CO_03_24_2014-EX-10.19-STRATEGIC ALLIANCE AGREEMENT.txt",
+      "type": "Strategic Alliance",
+      "chars": 122054,
+      "labels": 51,
+      "sha256": "64370af7f18a571fc8f2ce6df7ba2d95aa17466d19db2fa44eebe03f9ea15bce"
+    },
+    {
+      "file": "PHREESIA,INC_05_28_2019-EX-10.18-STRATEGIC ALLIANCE AGREEMENT.txt",
+      "type": "Strategic Alliance",
+      "chars": 120178,
+      "labels": 51,
+      "sha256": "cdfb3869104f6d5ef5250203a5e085f58446e73916ed2aad9a504ac253e8c888"
+    },
+    {
+      "file": "HEMISPHERX - Sales, Marketing, Distribution, and Supply Agreement.txt",
+      "type": "Supply",
+      "chars": 73685,
+      "labels": 43,
+      "sha256": "871238d0e146f01c49d2cccba73c8b8cbaee1d6e5181cdae8d241d0c897200d2"
+    },
+    {
+      "file": "VERICELCORP_08_06_2019-EX-10.10-SUPPLY AGREEMENT.txt",
+      "type": "Supply",
+      "chars": 102006,
+      "labels": 39,
+      "sha256": "3301e94eda679d32b0a586b4b8d4ab8fb4e26b83dbc102caeee0199da87da802"
+    },
+    {
+      "file": "WestPharmaceuticalServicesInc_20200116_8-K_EX-10.1_11947529_EX-10.1_Supply Agreement.txt",
+      "type": "Supply",
+      "chars": 82898,
+      "labels": 43,
+      "sha256": "7c991c9f55f81fd83a885f40cf89eb81f276897ee3ff068f0b7d689b6f88d495"
+    },
+    {
+      "file": "DYNAMEXINC_06_06_1996-EX-10.4-TRANSPORTATION SERVICES AGREEMENT.txt",
+      "type": "Transportation",
+      "chars": 49218,
+      "labels": 33,
+      "sha256": "b78b65221c6ae786e6c1274ca932d7a5ffef078da4d94d0b6617db6028764e96"
+    },
+    {
+      "file": "ENTERPRISEPRODUCTSPARTNERSLP_07_08_1998-EX-10.3-TRANSPORTATION CONTRACT.txt",
+      "type": "Transportation",
+      "chars": 74915,
+      "labels": 36,
+      "sha256": "f977f905f4d6e967aba6af3d7f2f1cb52f8e8d0ff505560962f90a6a1b8587dc"
+    },
+    {
+      "file": "MPLXLP_06_17_2015-EX-10.1-TRANSPORTATION SERVICES AGREEMENT.txt",
+      "type": "Transportation",
+      "chars": 57631,
+      "labels": 30,
+      "sha256": "32b7190fa5a4ac20ef10f18328b16f85d8df5bcc88384ce6fabec16cf6071b8f"
+    }
+  ]
+}
