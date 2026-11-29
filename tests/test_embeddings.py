@@ -1,6 +1,6 @@
 import pytest
 
-np = pytest.importorskip("numpy")  # requirements-eval.txt
+np = pytest.importorskip("numpy")  # requirements-rag.txt
 
 from app.eval.embeddings import (
     ChunkEmbeddingRetriever,

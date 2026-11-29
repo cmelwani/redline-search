@@ -977,3 +977,87 @@ mark {
     flex: 1 1 auto;
   }
 }
+
+/* "Ask about this contract": a question, an answer from the contract's own
+   clauses, and the quotes it relied on (click one to see it in the text). */
+.ask {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 8px 0 12px;
+}
+
+.ask-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ask-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ask-answer {
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.ask-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ask-text {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ask-answer.not-found .ask-text {
+  color: var(--muted);
+}
+
+.ask-citations {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ask-citations li {
+  display: grid;
+  gap: 2px;
+}
+
+.ask-quote {
+  text-align: left;
+  border: none;
+  border-left: 3px solid var(--highlight);
+  border-radius: 0;
+  background: var(--subtle);
+  padding: 6px 10px;
+  font-family: var(--font-doc);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ask-quote:hover:not(:disabled) {
+  background: var(--highlight);
+}
+
+.ask-heading {
+  font-size: 12px;
+  padding-left: 13px;
+}
+
+.ask-note {
+  font-size: 12px;
+  margin: 8px 0 0;
+}

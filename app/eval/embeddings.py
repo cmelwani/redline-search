@@ -6,7 +6,7 @@ and "all inventions shall vest in the Company" share no words but should
 land close together.
 
 Kept apart from retrieval.py because it needs numpy and sentence-transformers
-(requirements-eval.txt), which the app itself does not.
+(requirements-rag.txt), which the app itself does not.
 """
 
 import hashlib

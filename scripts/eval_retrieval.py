@@ -13,7 +13,7 @@ type and by phrasing.
 
 Needs data/cache/CUAD_v1.zip and data/corpus/cuad/ (scripts/fetch_corpus.py).
 No paid model calls, so it is free to run as often as you like. The embedding
-and rerank searches need requirements-eval.txt. Their first run downloads the
+and rerank searches need requirements-rag.txt. Their first run downloads the
 models (about 600 MB, 130 MB and 90 MB) and embeds and reranks every chunk,
 which takes a while (about half an hour for the legal model); later runs use
 the caches in data/cache/ and take seconds.
@@ -40,7 +40,9 @@ from app.eval.retrieval import (
     Retriever,
     Score,
     Span,
+    chunk_contracts,
     clause_chunker,
+    contract_title,
     fixed_chunker,
     is_found,
     load_cases,
@@ -95,7 +97,7 @@ def retrievers(
     if not models:
         return setup
 
-    # Imported here: needs requirements-eval.txt, which the app doesn't.
+    # Imported here: needs requirements-rag.txt, which the app doesn't.
     from app.eval.embeddings import (
         MODEL,
         OTHER_MODELS,
@@ -122,6 +124,10 @@ def retrievers(
             f"{label}, legal embeddings + {weight:.0%} BM25 (score blend)",
             BlendRetriever([(legal, 1 - weight), (words["X"], weight)]),
         )
+    found["APP"] = (
+        "the app's own search engine (app/rag/passages.py), should equal XL-W20",
+        app_engine(texts, legal),
+    )
 
     # The previous best: small embeddings + BM25 by rank fusion, then reranked.
     small = embedded(*OTHER_MODELS["small"], "X")
@@ -167,6 +173,40 @@ def retrievers(
             ),
         )
     return setup
+
+
+class AppEngine:
+    """The app's PassageIndex, driven the way the app drives it, as a retriever."""
+
+    def __init__(self, index, limit: int) -> None:
+        self.index = index
+        self.limit = limit
+
+    def __call__(self, case: Case) -> list[Span]:
+        passages = self.index.search(case.doc_id, case.question, self.limit)
+        return [(p.start, p.end) for p in passages]
+
+
+def app_engine(texts: dict[str, str], legal) -> AppEngine:
+    """The app's engine over the test contracts, reusing the test's vectors.
+
+    Each contract is titled as the test titles it, so the app embeds exactly
+    the texts the test embedded; their vectors are looked up rather than
+    recomputed (the app's own cache uses a different layout).
+    """
+    import numpy as np
+
+    from app.rag.passages import PassageIndex
+
+    _, _, searchable = chunk_contracts(texts, clause_chunker(), True)
+    known = dict(zip(searchable, legal.vectors))
+
+    def passages(batch):
+        return np.stack([known[t] for t in batch])
+
+    index = PassageIndex(passages, legal.embed_queries)
+    index.sync({d: (contract_title(d), t, 1) for d, t in texts.items()})
+    return AppEngine(index, limit=max(KS))
 
 
 def halves(cases: list[Case]) -> tuple[set[str], set[str]]:
@@ -313,7 +353,7 @@ def main() -> None:
     parser.add_argument(
         "--no-models",
         action="store_true",
-        help="only the word-based searches (no models, no requirements-eval.txt)",
+        help="only the word-based searches (no models, no requirements-rag.txt)",
     )
     parser.add_argument("--no-rerank", action="store_true", help="skip the reranker")
     parser.add_argument(

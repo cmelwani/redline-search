@@ -132,3 +132,34 @@ export interface Focus {
 export interface DocumentNavState {
   focus?: Focus;
 }
+
+// POST /documents/{id}/ask: an answer from the contract's own clauses.
+export interface AskCitation {
+  passage: number; // which of `passages` it quotes (1-based)
+  start: number; // code points in the version answered
+  end: number;
+  quote: string;
+  heading: string;
+}
+
+export interface AskPassage {
+  number: number;
+  start: number;
+  end: number;
+  heading: string;
+  score: number;
+}
+
+export interface AskResult {
+  documentId: string;
+  version: number; // the version answered: citation positions refer to its text
+  question: string;
+  // answered: the contract answers it. related: it doesn't, but covers a
+  // closely related point (described in `answer`). not_covered: nothing relevant.
+  coverage: 'answered' | 'related' | 'not_covered';
+  found: boolean; // coverage === 'answered'
+  answer: string;
+  citations: AskCitation[];
+  passages: AskPassage[];
+  model: string;
+}

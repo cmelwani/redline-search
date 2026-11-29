@@ -314,6 +314,17 @@ class DocumentStore:
         with self._lock:
             return self._snapshot(self._find(doc_id))
 
+    def texts(self) -> dict[str, tuple[str, int]]:
+        """Every document's current text and version, from one consistent state.
+
+        For indexes kept outside the store (app/rag), which compare versions
+        to re-index only documents that changed.
+        """
+        with self._lock:
+            return {
+                doc_id: (doc.text, doc.version) for doc_id, doc in self._docs.items()
+            }
+
     def list_summaries(self) -> list[DocumentSummary]:
         """Every document without its text, most recently updated first."""
         with self._lock:

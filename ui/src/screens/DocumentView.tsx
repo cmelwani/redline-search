@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api, ApiError } from '../api';
+import AskPanel from '../components/AskPanel';
 import ErrorBanner, { errorMessage } from '../components/ErrorBanner';
 import Header from '../components/Header';
 import HistoryList from '../components/HistoryList';
@@ -305,6 +306,8 @@ export default function DocumentView({ id }: { id: string }) {
           )}
 
           {error !== null && <ErrorBanner error={error} onReload={reload} onDismiss={() => setError(null)} />}
+
+          <AskPanel documentId={id} shownVersion={base?.version ?? null} onShow={(range) => setFlash({ ...range })} />
 
           {base ? (
             <>

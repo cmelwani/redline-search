@@ -1,0 +1,8 @@
+# Extra packages for asking questions about documents (app/rag, POST
+# /documents/{id}/ask) and for the retrieval test (scripts/eval_retrieval.py).
+# The rest of the app only needs requirements.txt. Large: pulls in PyTorch.
+#   .venv/bin/python -m pip install -r requirements-rag.txt
+-r requirements.txt
+numpy==2.5.5
+sentence-transformers==6.3.0
+torch==2.15.0

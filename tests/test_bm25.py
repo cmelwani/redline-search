@@ -39,3 +39,29 @@ def test_empty_corpus():
     bm25 = BM25([])
     assert len(bm25) == 0
     assert bm25.rank(["audit"], []) == []
+
+
+def test_add_and_remove_match_building_from_scratch():
+    a, b, c = ["audit", "books"], ["notice", "mail"], ["audit", "notice"]
+    grown = BM25([a, b])
+    added = grown.add(c)
+    grown.remove(0)
+
+    fresh = BM25([b, c])
+    assert len(grown) == len(fresh) == 2
+    assert added == 2  # ids are never reused or renumbered
+    for word in ("audit", "notice", "mail", "books"):
+        assert grown.idf(word) == fresh.idf(word)
+    assert grown.score(["audit", "notice"], 2) == fresh.score(["audit", "notice"], 1)
+
+
+def test_removed_passages_cannot_be_scored_and_remove_is_idempotent():
+    import pytest
+
+    bm25 = BM25([["audit"], ["x"]])
+    bm25.remove(0)
+    bm25.remove(0)
+    assert len(bm25) == 1
+    with pytest.raises(KeyError):
+        bm25.score(["audit"], 0)
+    assert bm25.idf("audit") == bm25.idf("never-seen")  # no stale counts left

@@ -33,6 +33,8 @@ from app.core.chunks import (
 from app.core.index import InvertedIndex
 from app.core.search import MAX_LIMIT, SearchableDoc, search
 from app.core.tokenizer import query_terms
+from app.rag.text import FILLER, KEYWORD_WEIGHT
+from app.rag.text import searchable_text as shared_searchable_text
 
 Span = tuple[int, int]  # (start, end) character positions, end exclusive
 
@@ -287,53 +289,6 @@ def score(cases: Sequence[Case], rankings: Sequence[Sequence[Span]], k: int) -> 
 # ---------- Baselines: the search the app has today ----------
 
 # Filler words a person types but no search should look for.
-FILLER = frozenset(
-    [
-        "a",
-        "about",
-        "an",
-        "and",
-        "any",
-        "are",
-        "as",
-        "at",
-        "be",
-        "by",
-        "can",
-        "do",
-        "does",
-        "for",
-        "from",
-        "has",
-        "have",
-        "how",
-        "if",
-        "in",
-        "is",
-        "it",
-        "its",
-        "of",
-        "on",
-        "or",
-        "our",
-        "s",
-        "that",
-        "the",
-        "there",
-        "this",
-        "to",
-        "under",
-        "us",
-        "we",
-        "what",
-        "when",
-        "which",
-        "who",
-        "will",
-        "with",
-        "without",
-    ]
-)
 
 
 class QuestionWordRetriever:
@@ -488,18 +443,13 @@ def contract_title(doc_id: str) -> str:
 def searchable_text(doc_id: str, text: str, chunk: Chunk, context: bool) -> str:
     """What a search reads for a chunk: its text with layout whitespace collapsed.
 
-    With `context`, a first line names the contract and the clause heading, so
-    a chunk that says only "the Agreement" or "the Company" still says which
-    contract and which clause it is part of. Positions always refer to the
-    original text; this string is only searched, never shown.
+    With `context`, a first line names the contract and the clause heading
+    (app/rag/text.py, the same text the app searches), so a chunk that says
+    only "the Agreement" still says which contract and clause it is part of.
     """
-    body = " ".join(text[chunk.start : chunk.end].split())
     if not context:
-        return body
-    header = contract_title(doc_id)
-    if chunk.heading:
-        header += f" > {chunk.heading}"
-    return f"{header}\n{body}"
+        return " ".join(text[chunk.start : chunk.end].split())
+    return shared_searchable_text(contract_title(doc_id), text, chunk)
 
 
 def chunk_contracts(
@@ -594,10 +544,8 @@ class HybridRetriever:
 
 # ---------- Weighted blend ----------
 
-# Share of the blend given to keyword search: chosen on half of the contracts
-# by scripts/eval_retrieval.py (see its "blend weight" table) and checked on
-# the other half.
-DEFAULT_KEYWORD_WEIGHT = 0.2
+# The app's keyword share (see app/rag/text.py).
+DEFAULT_KEYWORD_WEIGHT = KEYWORD_WEIGHT
 
 
 class ScoredRetriever(Protocol):

@@ -242,3 +242,40 @@ class SuggestionListResponse(ApiModel):
 class AcceptSuggestionResponse(ApiModel):
     document: DocumentResponse
     suggestion: SuggestionOut
+
+
+# ---------- Questions ----------
+
+
+class AskRequest(RequestModel):
+    question: str = Field(min_length=1, max_length=1000)
+
+
+class CitationOut(ApiModel):
+    passage: int  # which of `passages` it quotes (1-based)
+    start: int  # character span of the quote in the document version answered
+    end: int
+    quote: str
+    heading: str
+
+
+class PassageOut(ApiModel):
+    number: int
+    start: int
+    end: int
+    heading: str
+    score: float
+
+
+class AskResponse(ApiModel):
+    document_id: str
+    version: int  # the version the answer is about; quotes are positions in it
+    question: str
+    # answered: the passages answer it. related: they don't, but cover a closely
+    # related point (described in `answer`). not_covered: nothing relevant.
+    coverage: Literal["answered", "related", "not_covered"]
+    found: bool  # coverage == "answered"
+    answer: str
+    citations: list[CitationOut]
+    passages: list[PassageOut]  # what the answer was given to read
+    model: str

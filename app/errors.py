@@ -87,3 +87,20 @@ class SuggestionNotPendingError(ApiError):
 class OverlappingSuggestionError(ApiError):
     status_code = 422
     error_code = "OVERLAPPING_SUGGESTION"
+
+
+# ---------- Questions (app/rag) ----------
+
+
+class RagUnavailableError(ApiError):
+    """Question answering isn't set up: packages or API credentials are missing."""
+
+    status_code = 503
+    error_code = "RAG_UNAVAILABLE"
+
+
+class AnswerFailedError(ApiError):
+    """The model gave no usable answer (declined, failed, or replied malformed)."""
+
+    status_code = 502
+    error_code = "ANSWER_FAILED"

@@ -2,6 +2,7 @@
 import type {
   AcceptResult,
   ApiErrorBody,
+  AskResult,
   Doc,
   DocSummary,
   History,
@@ -77,6 +78,9 @@ export const api = {
     request<AcceptResult>('POST', `${sugPath(id, suggestionId)}/accept`, { reviewer }),
   rejectSuggestion: (id: string, suggestionId: string, reviewer: string) =>
     request<Suggestion>('POST', `${sugPath(id, suggestionId)}/reject`, { reviewer }),
+
+  /** Ask a question about one contract; the answer quotes its clauses. */
+  ask: (id: string, question: string) => request<AskResult>('POST', `${docPath(id)}/ask`, { question }),
 
   /** Search one contract (documentId) or all of them. */
   search: (opts: { q: string; documentId?: string; limit?: number; offset?: number }) => {
