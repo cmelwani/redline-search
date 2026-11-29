@@ -1,57 +1,92 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { api } from '../api';
-import ChangeCard from '../components/ChangeCard';
-import DocumentEditor from '../components/DocumentEditor';
-import EditPopover, { type Anchor } from '../components/EditPopover';
-import ErrorBanner from '../components/ErrorBanner';
+import { useLocation } from 'react-router-dom';
+import { api, ApiError } from '../api';
+import ErrorBanner, { errorMessage } from '../components/ErrorBanner';
 import Header from '../components/Header';
 import HistoryList from '../components/HistoryList';
-import RedlineText, { selectionToRange } from '../components/RedlineText';
+import { DraftCard, PendingCard } from '../components/SuggestionCards';
+import SuggestSurface, { scrollToChange } from '../components/SuggestSurface';
+import { useCardLayout } from '../cardLayout';
+import type { PendingMark } from '../overlay';
 import { REVIEWER_NAME } from '../reviewer';
-import { markSeen } from '../seen';
-import { buildSegments, cpLength, cpSlice, titleOf, type Range } from '../text';
-import type { RangeChange } from '../textDiff';
+import { baseToDisplay, hasChanges } from '../suggestModel';
+import { cpSlice, type Range } from '../text';
 import { timeAgo } from '../time';
-import type { AppliedChange, Doc, DocumentNavState, HistoryEntry } from '../types';
+import type { Doc, DocumentNavState, HistoryEntry, Suggestion } from '../types';
+import { useSuggestDraft } from '../useSuggestDraft';
 
-interface Editing extends Range {
-  original: string; // current text in the range
-  initial: string; // prefill for the replacement box
-  anchor: Anchor;
-}
-
-const POPOVER_WIDTH = 360;
+/** The API accepts at most this many suggestions in one request. */
+const MAX_SUGGESTIONS_PER_SUBMIT = 500;
 
 /**
- * One contract as track changes: the latest batch of changes is drawn inline
- * (old text struck through, new text underlined) with a card per change in
- * the margin. Every edit is sent as a RANGE target on the current version,
- * either one selection at a time (the popover) or many at once ("Edit document").
+ * One contract, always open for suggesting (like a shared document in
+ * Suggesting mode): click anywhere and type, and the change shows as a draft
+ * suggestion. Submit sends the drafts for review; nothing changes until a
+ * suggestion is accepted. Pending suggestions are drawn inline in the same
+ * text, each with a card: Accept or Reject. The History section below is the
+ * audit trail.
  */
 export default function DocumentView({ id }: { id: string }) {
   const location = useLocation();
   const [doc, setDoc] = useState<Doc | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [pending, setPending] = useState<Suggestion[]>([]);
+  const [outdated, setOutdated] = useState<Suggestion[]>([]);
   const [error, setError] = useState<unknown>(null);
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const [flash, setFlash] = useState<(Range & { edit: boolean }) | null>(null);
-  const [kept, setKept] = useState<Set<string>>(() => new Set());
+  const [flash, setFlash] = useState<Range | null>(null);
   const [busy, setBusy] = useState(false);
-  const [activeChange, setActiveChange] = useState<number | null>(null);
-  // "Edit document" mode: the version being edited, frozen when editing starts,
-  // so a reload meanwhile can never shift the positions the edits refer to.
-  const [editBase, setEditBase] = useState<Doc | null>(null);
-  const wrapRef = useRef<HTMLDivElement>(null); // positions the popover
-  const textRef = useRef<HTMLDivElement>(null); // the rendered contract
+  const [activeSuggestion, setActiveSuggestion] = useState<string | null>(null);
+
+  // The version the draft is on: every draft position refers to its text. It
+  // only moves to a newer version when there are no drafts to lose.
+  const [base, setBase] = useState<Doc | null>(null);
+  const { state: draftState, dispatch, drafts } = useSuggestDraft();
+  const [activeDraft, setActiveDraft] = useState<number | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [suggestError, setSuggestError] = useState<unknown>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const marginRef = useRef<HTMLElement>(null);
+  const dirty = hasChanges(draftState.segs);
+  const current = useRef({ base, segs: draftState.segs });
+  current.current = { base, segs: draftState.segs };
 
   const load = useCallback(async () => {
-    const [d, h] = await Promise.all([api.getDocument(id), api.getHistory(id)]);
+    const [d, h, p, o] = await Promise.all([
+      api.getDocument(id),
+      api.getHistory(id),
+      api.listSuggestions(id, 'pending'),
+      api.listSuggestions(id, 'outdated'),
+    ]);
     setDoc(d);
     setHistory(h.versions);
-    markSeen(d.id, d.version); // opening the contract = this version is seen
+    setPending(p.suggestions);
+    setOutdated(o.suggestions);
     return d;
   }, [id]);
+
+  /**
+   * Suggest on `d`: start a fresh draft on it, unless there are drafts to keep
+   * (and `reset` is not set). `select` (base code points) puts the caret there.
+   */
+  const adopt = useCallback(
+    (d: Doc, opts: { reset?: boolean; select?: Range } = {}) => {
+      const { base: b, segs } = current.current;
+      const keep = !opts.reset && b !== null && hasChanges(segs);
+      const sel = opts.select;
+      if (!keep) {
+        setBase(d);
+        setActiveDraft(null);
+        setSuggestError(null);
+        const at = (cp: number) => cpSlice(d.text, 0, cp).length; // all text is "keep" at first
+        dispatch({ type: 'reset', base: d.text, selection: sel ? { from: at(sel.start), to: at(sel.end) } : undefined });
+      } else if (sel && b.version === d.version) {
+        dispatch({ type: 'redraw', selection: { from: baseToDisplay(segs, sel.start), to: baseToDisplay(segs, sel.end) } });
+      }
+      if (sel) setFocusTick((t) => t + 1);
+    },
+    [dispatch],
+  );
 
   // Load on open, and again whenever a search hit navigates here (new location.key).
   useEffect(() => {
@@ -65,262 +100,369 @@ export default function DocumentView({ id }: { id: string }) {
     }
     load().then(
       (d) => {
-        if (cancelled || !focus) return;
+        if (cancelled) return;
         // The hit came from an older version: only trust it if the text is still there.
-        if (focus.version !== d.version && cpSlice(d.text, focus.start, focus.end) !== focus.matchedText) {
-          setError(new Error('This contract changed after you searched, so that match may have moved. Search again.'));
-          return;
-        }
-        setFlash({ start: focus.start, end: focus.end, edit: focus.edit });
+        const stale =
+          focus && focus.version !== d.version && cpSlice(d.text, focus.start, focus.end) !== focus.matchedText;
+        if (stale) setError(new Error('This contract changed after you searched, so that match may have moved. Search again.'));
+        const hit = focus && !stale ? { start: focus.start, end: focus.end } : undefined;
+        adopt(d, { select: hit && focus?.edit ? hit : undefined }); // "Suggest here": the hit selected
+        if (hit) setFlash(hit);
       },
       (e) => !cancelled && setError(e),
     );
     return () => {
       cancelled = true;
     };
-  }, [load, location.key, location.state]);
+  }, [load, adopt, location.key, location.state]);
 
-  // After a flash range renders: scroll to it, maybe open the editor, then fade.
+  // After a flash range renders: scroll to it, then fade.
   useEffect(() => {
-    if (!flash || !doc) return;
-    const el = textRef.current?.querySelector<HTMLElement>('.flash');
-    if (el) {
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      if (flash.edit) {
-        const text = cpSlice(doc.text, flash.start, flash.end);
-        openEditor(flash, text, text, el.getBoundingClientRect());
-      }
-    }
+    if (!flash) return;
+    document.querySelector('.paper .flash')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     const timer = window.setTimeout(() => setFlash(null), 2500);
     return () => window.clearTimeout(timer);
-    // Runs once per flash; `doc` is read from the render that set it.
   }, [flash]);
 
-  // Redline only the latest batch, and only if history and text agree on the version.
-  const last = history.at(-1);
-  const latest = doc && last && last.version === doc.version && last.changes.length > 0 ? last : null;
-  const segments = useMemo(
-    () => (doc ? buildSegments(doc.text, latest?.changes ?? [], flash) : []),
-    [doc, latest, flash],
-  );
-
-  function anchorFor(rect: DOMRect): Anchor {
-    const box = wrapRef.current?.getBoundingClientRect();
-    if (!box) return { top: 0, left: 0 };
-    return {
-      top: rect.bottom - box.top + 6,
-      left: Math.max(0, Math.min(rect.left - box.left, box.width - POPOVER_WIDTH)),
+  // ⌘/Ctrl+S submits the drafts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void submitSuggestions();
+      }
     };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // Closing or reloading the tab with unsubmitted suggestions asks first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  // Pending suggestions refer to the current version: draw them only while the draft is on it.
+  const onCurrent = base !== null && doc !== null && base.version === doc.version;
+  const marks = useMemo<PendingMark[]>(
+    () =>
+      onCurrent
+        ? pending.map((s) => ({ id: s.id, start: s.start, end: s.end, replacement: s.replacement, authorType: s.authorType }))
+        : [],
+    [pending, onCurrent],
+  );
+  const problems = useMemo(() => {
+    const out = new Map<number, string>();
+    for (const d of drafts) {
+      if (marks.some((m) => overlaps(d, m))) {
+        out.set(d.id, 'This overlaps a pending suggestion. Accept or reject that one first.');
+      }
+    }
+    return out;
+  }, [drafts, marks]);
+
+  // ---------- Selecting: inline text <-> cards ----------
+
+  function selectSuggestion(sid: string, from: 'text' | 'card') {
+    setActiveSuggestion(sid);
+    setActiveDraft(null);
+    // Cards sit beside their text, so selecting from the text needs no scrolling.
+    if (from === 'card') scrollToChange(surfaceRef.current, { sug: sid });
   }
 
-  function openEditor(range: Range, original: string, initial: string, rect: DOMRect) {
-    setEditing({ start: range.start, end: range.end, original, initial, anchor: anchorFor(rect) });
+  function selectDraft(draftId: number, from: 'text' | 'card') {
+    setActiveDraft(draftId);
+    setActiveSuggestion(null);
+    if (from === 'card') scrollToChange(surfaceRef.current, { draft: draftId });
   }
 
-  function onTextMouseUp() {
-    if (!doc || !textRef.current) return;
-    const sel = selectionToRange(textRef.current, cpLength(doc.text));
-    if (!sel) return;
-    const text = cpSlice(doc.text, sel.start, sel.end);
-    openEditor(sel, text, text, sel.rect);
+  // Place the cards beside their changes; again whenever the text or the cards change.
+  const activeCard = activeDraft !== null ? `draft-${activeDraft}` : activeSuggestion;
+  useCardLayout(surfaceRef, marginRef, activeCard, [draftState.tick, pending, drafts.length, problems]);
+
+  function onCaret(draftId: number | null, sid: string | null) {
+    if (draftId !== null) {
+      if (draftId !== activeDraft) selectDraft(draftId, 'text');
+    } else if (sid !== null) {
+      if (sid !== activeSuggestion) selectSuggestion(sid, 'text');
+    } else {
+      setActiveDraft(null);
+      setActiveSuggestion(null);
+    }
   }
 
-  /** Replace [start, end) of the CURRENT version. A 409 means someone got there first. */
-  async function submit(range: Range, replacement: string, reason: string) {
+  // ---------- Pending suggestions ----------
+
+  async function resolve(s: Suggestion, action: 'accept' | 'reject') {
     if (!doc) return;
+    // Accepting changes the text, so drafts made on the old text cannot be kept.
+    if (
+      action === 'accept' &&
+      drafts.length > 0 &&
+      !window.confirm(
+        `Accepting changes the contract, so your ${drafts.length} unsaved ${
+          drafts.length === 1 ? 'suggestion' : 'suggestions'
+        } will be discarded. Accept anyway?`,
+      )
+    )
+      return;
     setBusy(true);
     setError(null);
     try {
-      await api.applyChanges(doc.id, {
-        baseVersion: doc.version,
-        author: REVIEWER_NAME,
-        authorType: 'human',
-        reason: reason || undefined,
-        changes: [{ target: { start: range.start, end: range.end }, replacement }],
-      });
-      setEditing(null);
-      await load();
-      // Point at the new text so the reader keeps their place.
-      const end = range.start + cpLength(replacement);
-      if (end > range.start) setFlash({ start: range.start, end, edit: false });
+      if (action === 'accept') await api.acceptSuggestion(doc.id, s.id, REVIEWER_NAME);
+      else await api.rejectSuggestion(doc.id, s.id, REVIEWER_NAME);
+      adopt(await load(), { reset: action === 'accept' });
     } catch (e) {
       setError(e);
+      await load().then(adopt, () => undefined); // e.g. it went outdated meanwhile: show that
     } finally {
       setBusy(false);
     }
   }
 
-  function startEditing() {
+  async function saveNote(s: Suggestion, note: string) {
     if (!doc) return;
-    setEditing(null);
-    setFlash(null);
-    setError(null);
-    window.getSelection()?.removeAllRanges();
-    setEditBase(doc);
+    const updated = await api.updateSuggestionNote(doc.id, s.id, note || null);
+    const swap = (list: Suggestion[]) => list.map((x) => (x.id === updated.id ? updated : x));
+    setPending(swap);
+    setOutdated(swap);
   }
 
-  /** Save "Edit document" edits as one batch. Throws (e.g. 409) so the editor keeps the draft. */
-  async function saveEdits(base: Doc, changes: RangeChange[], reason: string) {
-    await api.applyChanges(base.id, {
-      baseVersion: base.version,
-      author: REVIEWER_NAME,
-      authorType: 'human',
-      reason: reason || undefined,
-      changes: changes.map((c) => ({
-        target: { start: c.start, end: c.end },
-        replacement: c.replacement,
-      })),
-    });
-    // Saved. Show the new version as the latest redline.
+  // ---------- Drafts ----------
+
+  async function submitSuggestions() {
+    if (!base || submitting || drafts.length === 0) return;
+    if (problems.size > 0) {
+      setSuggestError(new Error('Some suggestions overlap pending ones (see the cards). Change them, then submit.'));
+      return;
+    }
+    if (drafts.length > MAX_SUGGESTIONS_PER_SUBMIT) {
+      setSuggestError(new Error(`One submit can hold at most ${MAX_SUGGESTIONS_PER_SUBMIT} suggestions.`));
+      return;
+    }
+    setSubmitting(true);
+    setSuggestError(null);
     try {
-      await load();
+      await api.createSuggestions(base.id, {
+        baseVersion: base.version,
+        author: REVIEWER_NAME,
+        authorType: 'human',
+        suggestions: drafts.map((d) => ({
+          start: d.start,
+          end: d.end,
+          replacement: d.replacement,
+          note: d.note.trim() || undefined,
+        })),
+      });
+    } catch (e) {
+      setSuggestError(e); // the draft stays
+      setSubmitting(false);
+      return;
+    }
+    try {
+      adopt(await load(), { reset: true });
     } catch (e) {
       setError(e);
+    } finally {
+      setSubmitting(false);
     }
-    setEditBase(null);
   }
 
-  function editChange(c: AppliedChange) {
-    if (!doc) return;
-    const el = textRef.current?.querySelector<HTMLElement>(`[data-change="${c.index}"]`);
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    const rect = el?.getBoundingClientRect() ?? textRef.current!.getBoundingClientRect();
-    const range = { start: c.newStart, end: c.newEnd };
-    openEditor(range, cpSlice(doc.text, c.newStart, c.newEnd), c.newText, rect);
-  }
-
-  function undoChange(c: AppliedChange, entry: HistoryEntry) {
-    // Undo is just another edit: put the old text back over the new text's range.
-    const reason = `Undo: ${entry.reason ?? `change by ${entry.author ?? 'unknown author'}`}`;
-    void submit({ start: c.newStart, end: c.newEnd }, c.oldText, reason.slice(0, 2000));
-  }
-
-  const keyOf = (c: AppliedChange) => `${doc?.version}:${c.index}`;
-  function toggleKeep(c: AppliedChange) {
-    setKept((prev) => {
-      const next = new Set(prev);
-      if (next.has(keyOf(c))) next.delete(keyOf(c));
-      else next.add(keyOf(c));
-      return next;
-    });
+  function discardSuggestions() {
+    if (!window.confirm('Discard your suggestions? They have not been submitted.')) return;
+    const d = doc ?? base;
+    if (d) adopt(d, { reset: true });
   }
 
   const reload = () => {
     setError(null);
-    setEditing(null);
-    setEditBase(null);
-    load().catch(setError);
+    load().then(adopt, setError);
   };
+
+  /** After a version conflict: drop the drafts and suggest on the latest version. */
+  function loadLatest() {
+    if (!window.confirm('Load the latest copy of the contract? Your unsubmitted suggestions will be discarded.')) return;
+    setError(null);
+    load().then((d) => adopt(d, { reset: true }), setError);
+  }
+
+  // ---------- Render ----------
 
   return (
     <>
-      <Header documentId={id} />
+      <Header documentId={id} title={doc?.title} />
       <main className="doc-layout">
         <div className="doc-main">
-          <div className="doc-heading">
-            <div>
-              <Link to="/" className="back">
-                ← Review queue
-              </Link>
-              {doc && (
-                <h1>
-                  {titleOf(doc.text)}
-                  <span className="muted">
-                    {' '}
-                    · v{doc.version} · updated {timeAgo(doc.updatedAt)}
-                  </span>
-                </h1>
-              )}
+          {doc && (
+            <div className="doc-meta muted">
+              Version {doc.version} · updated {timeAgo(doc.updatedAt)}
             </div>
-            {doc && !editBase && (
-              <button type="button" onClick={startEditing} disabled={busy}>
-                Edit document
-              </button>
-            )}
-          </div>
-
-          {error !== null && !editBase && (
-            <ErrorBanner error={error} onReload={reload} onDismiss={() => setError(null)} />
           )}
 
-          {editBase ? (
-            <DocumentEditor
-              key={editBase.version}
-              base={editBase}
-              onSave={(changes, reason) => saveEdits(editBase, changes, reason)}
-              onCancel={() => setEditBase(null)}
-              onReload={reload}
-            />
-          ) : doc ? (
-            <div className="paper-wrap" ref={wrapRef}>
-              <RedlineText
-                segments={segments}
-                activeChange={activeChange}
-                containerRef={textRef}
-                onMouseUp={onTextMouseUp}
+          {error !== null && <ErrorBanner error={error} onReload={reload} onDismiss={() => setError(null)} />}
+
+          {base ? (
+            <>
+              <DraftBar
+                count={drafts.length}
+                submitting={submitting}
+                error={suggestError}
+                onSubmit={() => void submitSuggestions()}
+                onDiscard={discardSuggestions}
+                onReload={loadLatest}
+                onDismissError={() => setSuggestError(null)}
               />
-              {editing && (
-                <EditPopover
-                  key={`${doc.version}:${editing.start}-${editing.end}`}
-                  anchor={editing.anchor}
-                  original={editing.original}
-                  initial={editing.initial}
-                  busy={busy}
-                  onApply={(replacement, reason) => void submit(editing, replacement, reason)}
-                  onCancel={() => setEditing(null)}
-                />
-              )}
-            </div>
+              <SuggestSurface
+                state={draftState}
+                dispatch={dispatch}
+                rootRef={surfaceRef}
+                pending={marks}
+                flash={flash}
+                activeDraft={activeDraft}
+                activeSuggestion={activeSuggestion}
+                focusTick={focusTick}
+                onCaret={onCaret}
+              />
+            </>
           ) : (
             error === null && <p className="muted">Loading…</p>
           )}
 
-          {doc && !editBase && (
-            <p className="hint muted">
-              Select any text to edit it, or use Edit document to change several places at once.
-            </p>
+          {outdated.length > 0 && (
+            <details className="outdated-group">
+              <summary>Outdated suggestions ({outdated.length})</summary>
+              <p className="muted">
+                The text these would change was edited after they were made, so they can't be applied as they are.
+                Dismiss them, or make the change again in the contract.
+              </p>
+              {outdated.map((s) => (
+                <PendingCard
+                  key={s.id}
+                  suggestion={s}
+                  active={false}
+                  busy={busy}
+                  onActivate={() => undefined}
+                  onSaveNote={(note) => saveNote(s, note)}
+                  onReject={() => void resolve(s, 'reject')}
+                />
+              ))}
+            </details>
           )}
+
           {history.length > 0 && <HistoryList versions={history} />}
         </div>
 
-        <aside className="margin">
-          {editBase ? (
-            <>
-              <h2>Editing v{editBase.version}</h2>
-              <p className="muted">
-                Edit the text directly. When you save, each passage you changed becomes one change in a
-                new version, marked as yours. Redline marks are hidden while you edit.
-              </p>
-            </>
-          ) : (
-            <>
-              <h2>
-                {latest
-                  ? `${latest.changes.length} ${latest.changes.length === 1 ? 'change' : 'changes'} in v${latest.version}`
-                  : 'Changes'}
-              </h2>
-              {!latest && doc && <p className="muted">No changes in this version to review.</p>}
-              {latest &&
-                latest.changes.map((c) => (
-                  <ChangeCard
-                    key={keyOf(c)}
-                    change={c}
-                    author={latest.author}
-                    authorType={latest.authorType}
-                    reason={latest.reason}
-                    createdAt={latest.createdAt}
-                    kept={kept.has(keyOf(c))}
-                    busy={busy}
-                    onKeep={() => toggleKeep(c)}
-                    onEdit={() => editChange(c)}
-                    onUndo={() => undoChange(c, latest)}
-                    onHover={(on) => setActiveChange(on ? c.index : null)}
-                  />
-                ))}
-            </>
+        {/* Every card beside its change (see cardLayout.ts), drafts and pending alike. */}
+        <aside className="margin" ref={marginRef} aria-label="Suggestions">
+          {pending.length > 0 && !onCurrent && base && (
+            <p className="muted hint">
+              These suggestions were made on a newer copy than your drafts, so they aren't shown in the text.
+            </p>
           )}
+          {drafts.map((d) => (
+            <DraftCard
+              key={`draft-${d.id}`}
+              draft={d}
+              active={d.id === activeDraft}
+              problem={problems.get(d.id)}
+              onActivate={() => selectDraft(d.id, 'card')}
+              onNote={(text) => dispatch({ type: 'note', id: d.id, text })}
+              onRemove={() => dispatch({ type: 'remove', id: d.id })}
+            />
+          ))}
+          {pending.map((s) => (
+            <PendingCard
+              key={s.id}
+              suggestion={s}
+              active={s.id === activeSuggestion}
+              busy={busy || submitting}
+              onActivate={() => selectSuggestion(s.id, 'card')}
+              onSaveNote={(note) => saveNote(s, note)}
+              onAccept={() => void resolve(s, 'accept')}
+              onReject={() => void resolve(s, 'reject')}
+            />
+          ))}
         </aside>
       </main>
     </>
+  );
+}
+
+/** Same rule as the server: shared text, an insertion strictly inside, or two insertions at one point. */
+function overlaps(a: Range, b: Range): boolean {
+  return (a.start < b.end && b.start < a.end) || (a.start === a.end && a.start === b.start && b.start === b.end);
+}
+
+interface BarProps {
+  count: number;
+  submitting: boolean;
+  error: unknown;
+  onSubmit: () => void;
+  onDiscard: () => void;
+  onReload: () => void;
+  onDismissError: () => void;
+}
+
+/**
+ * The bar over the contract. Always there, so the text never jumps: it says
+ * "Suggesting" (the page's only mode) until there are drafts, then
+ * "N draft suggestions · Discard · Submit". Sticks under the header.
+ */
+function DraftBar({ count, submitting, error, onSubmit, onDiscard, onReload, onDismissError }: BarProps) {
+  const conflict = error instanceof ApiError && error.errorCode === 'VERSION_CONFLICT';
+  return (
+    <div className={`draft-bar${count > 0 ? ' has-drafts' : ''}`} role="region" aria-label="Your suggestions">
+      <div className="draft-bar-row">
+        {count === 0 ? (
+          <span className="mode" title="Everything you type becomes a suggestion; the contract changes only when one is accepted.">
+            <span className="mode-dot" aria-hidden="true" /> Suggesting
+          </span>
+        ) : (
+          <>
+            <span className="draft-count">
+              {submitting ? 'Submitting…' : `${count} draft ${count === 1 ? 'suggestion' : 'suggestions'}`}
+            </span>
+            <span className="spacer" />
+            <button type="button" className="small ghost" onClick={onDiscard} disabled={submitting}>
+              Discard
+            </button>
+            <button
+              type="button"
+              className="small primary"
+              onClick={onSubmit}
+              disabled={submitting}
+              title="Send for review (⌘S). ⌘Z undoes typing."
+            >
+              Submit
+            </button>
+          </>
+        )}
+      </div>
+      {error !== null && (
+        <div className="banner" role="alert">
+          <span>
+            {conflict
+              ? "This contract changed while you were suggesting. Nothing was submitted and your suggestions are still here. Load the latest copy, then make them again."
+              : errorMessage(error)}
+          </span>
+          <span className="banner-actions">
+            {conflict ? (
+              <button type="button" className="primary small" onClick={onReload}>
+                Load latest
+              </button>
+            ) : (
+              <button type="button" className="link" onClick={onDismissError}>
+                Dismiss
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

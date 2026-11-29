@@ -2,7 +2,7 @@ import itertools
 import re
 import threading
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from app.core.changes import (
@@ -30,6 +30,7 @@ AuthorType = Literal["agent", "human"]
 # pending: waiting for review. accepted: applied as a new version.
 # rejected: declined. outdated: the text it read was changed by another edit.
 SuggestionStatus = Literal["pending", "accepted", "rejected", "outdated"]
+
 
 @dataclass(frozen=True)
 class HistoryEntry:
@@ -144,7 +145,9 @@ _DOCUMENT_TITLE = re.compile(
     r"(?:\s+no\.?\s*\S+|\s+and\s.+)?",
     re.IGNORECASE,
 )
-_CAPITAL = re.compile(r"[A-Z]")  # a title starts with one: not "1.4 ..." or "for the ..."
+_CAPITAL = re.compile(
+    r"[A-Z]"
+)  # a title starts with one: not "1.4 ..." or "for the ..."
 _EXHIBIT = re.compile(r"\bexhibit\s+[\w.()\-]+\s*", re.IGNORECASE)  # "Exhibit 10.4"
 _LABEL = re.compile(r"^(?:execution\s+(?:copy|version)|confidential)\s*", re.IGNORECASE)
 _REDACTION = re.compile(r"\[\*+\]|\{\*+\}|\*{3,}")  # [***], {***}, *****
@@ -203,13 +206,39 @@ def _heading(raw: str) -> str | None:
 # in title case. Small words stay lowercase inside a title ("Statement of Work"),
 # and common acronyms keep their usual spelling ("SaaS", not "Saas").
 SMALL_WORDS = {
-    "a", "an", "and", "as", "at", "but", "by", "for", "in",
-    "nor", "of", "on", "or", "per", "the", "to", "via", "with",
+    "a",
+    "an",
+    "and",
+    "as",
+    "at",
+    "but",
+    "by",
+    "for",
+    "in",
+    "nor",
+    "of",
+    "on",
+    "or",
+    "per",
+    "the",
+    "to",
+    "via",
+    "with",
 }
 ACRONYMS = {
-    "API": "API", "DPA": "DPA", "IP": "IP", "LLC": "LLC", "LLP": "LLP",
-    "MSA": "MSA", "NDA": "NDA", "SAAS": "SaaS", "SLA": "SLA", "SOW": "SOW",
-    "UK": "UK", "US": "US", "USA": "USA",
+    "API": "API",
+    "DPA": "DPA",
+    "IP": "IP",
+    "LLC": "LLC",
+    "LLP": "LLP",
+    "MSA": "MSA",
+    "NDA": "NDA",
+    "SAAS": "SaaS",
+    "SLA": "SLA",
+    "SOW": "SOW",
+    "UK": "UK",
+    "US": "US",
+    "USA": "USA",
 }
 _WORD_PARTS = re.compile(r"^(\W*)(.*?)(\W*)$", re.DOTALL)
 
@@ -260,7 +289,7 @@ class DocumentStore:
         self._suggestion_ids = itertools.count(1)
 
     def create(self, text: str, author: str | None = None) -> Document:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         with self._lock:
             doc_id = f"doc_{next(self._ids)}"
             doc = Document(
@@ -372,7 +401,7 @@ class DocumentStore:
                             },
                         )
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             created = []
             for d in drafts:
                 s = Suggestion(
@@ -473,7 +502,7 @@ class DocumentStore:
         """Run the engine, save the new version, remap pending suggestions."""
         result = apply_changes(doc.text, changes)  # raises before anything is saved
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         doc.text = result.text
         doc.version += 1
         doc.updated_at = now
@@ -487,9 +516,7 @@ class DocumentStore:
                 changes=result.applied,
             )
         )
-        self._index.index_document(
-            doc.id, doc.text
-        )  # rebuild this document's entries
+        self._index.index_document(doc.id, doc.text)  # rebuild this document's entries
         self._remap_pending(doc.id, result.applied, skip=accepting)
         return self._snapshot(doc), result
 
@@ -537,7 +564,7 @@ class DocumentStore:
         s = replace(
             s,
             status=status,
-            resolved_at=datetime.now(timezone.utc),
+            resolved_at=datetime.now(UTC),
             resolved_by=reviewer,
         )
         self._suggestions[s.document_id][s.id] = s

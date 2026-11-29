@@ -50,7 +50,9 @@ def create_suggestions(
         document_id,
         body.base_version,
         [
-            SuggestionDraft(start=s.start, end=s.end, replacement=s.replacement, note=s.note)
+            SuggestionDraft(
+                start=s.start, end=s.end, replacement=s.replacement, note=s.note
+            )
             for s in body.suggestions
         ],
         author=body.author,
@@ -88,7 +90,9 @@ def accept_suggestion(
     doc, s = store.accept_suggestion(
         document_id, suggestion_id, reviewer=body.reviewer if body else None
     )
-    return AcceptSuggestionResponse(document=to_response(doc), suggestion=to_suggestion_out(s))
+    return AcceptSuggestionResponse(
+        document=to_response(doc), suggestion=to_suggestion_out(s)
+    )
 
 
 @router.post("/{document_id}/suggestions/{suggestion_id}/reject")

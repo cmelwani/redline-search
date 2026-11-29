@@ -1,12 +1,15 @@
 // Typed client for the Redline API. Plain fetch, same origin (Vite proxies in dev).
 import type {
+  AcceptResult,
   ApiErrorBody,
-  ChangeRequest,
-  ChangeResponse,
   Doc,
   DocSummary,
   History,
   SearchResult,
+  Suggestion,
+  SuggestionList,
+  SuggestionRequest,
+  SuggestionStatus,
 } from './types';
 
 /** An error response from the API, or NETWORK_ERROR if the server was unreachable. */
@@ -29,7 +32,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -54,14 +57,26 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
 }
 
 const docPath = (id: string) => `/documents/${encodeURIComponent(id)}`;
+const sugPath = (id: string, suggestionId: string) =>
+  `${docPath(id)}/suggestions/${encodeURIComponent(suggestionId)}`;
 
 export const api = {
   listDocuments: () => request<DocSummary[]>('GET', '/documents'),
   getDocument: (id: string) => request<Doc>('GET', docPath(id)),
   createDocument: (text: string) => request<Doc>('POST', '/documents', { text }),
   getHistory: (id: string) => request<History>('GET', `${docPath(id)}/changes`),
-  applyChanges: (id: string, body: ChangeRequest) =>
-    request<ChangeResponse>('POST', `${docPath(id)}/changes`, body),
+
+  // Suggestions: nothing changes in the document until one is accepted.
+  listSuggestions: (id: string, status: SuggestionStatus | 'all' = 'pending') =>
+    request<SuggestionList>('GET', `${docPath(id)}/suggestions?status=${status}`),
+  createSuggestions: (id: string, body: SuggestionRequest) =>
+    request<SuggestionList>('POST', `${docPath(id)}/suggestions`, body),
+  updateSuggestionNote: (id: string, suggestionId: string, note: string | null) =>
+    request<Suggestion>('PATCH', `${sugPath(id, suggestionId)}`, { note }),
+  acceptSuggestion: (id: string, suggestionId: string, reviewer: string) =>
+    request<AcceptResult>('POST', `${sugPath(id, suggestionId)}/accept`, { reviewer }),
+  rejectSuggestion: (id: string, suggestionId: string, reviewer: string) =>
+    request<Suggestion>('POST', `${sugPath(id, suggestionId)}/reject`, { reviewer }),
 
   /** Search one contract (documentId) or all of them. */
   search: (opts: { q: string; documentId?: string; limit?: number; offset?: number }) => {

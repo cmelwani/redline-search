@@ -46,14 +46,9 @@ OTHER_MODELS = {
         "Represent this sentence for searching relevant passages: ",
         "",
     ),
-    # The general-purpose model MODEL was fine-tuned from: same size and design,
-    # so comparing the two shows what the legal training adds. Apache 2.0.
-    "general": (
-        "nomic-ai/modernbert-embed-base",
-        "search_query: ",
-        "search_document: ",
-    ),
 }
+# Also tried and dropped (see commit f928f89): nomic-ai/modernbert-embed-base, the
+# general model MODEL was fine-tuned from (about 4 points behind at top 3).
 
 # texts -> one unit-length vector per text (rows), as a float32 array
 Embed = Callable[[Sequence[str]], np.ndarray]
@@ -184,9 +179,8 @@ class ChunkEmbeddingRetriever:
 # Small and fast (about 90 MB): reads a question and a passage together and
 # scores how well the passage answers it. Trained on web search questions.
 RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-# Larger (about 1 GB) and trained on more varied data than web search alone;
-# slower, so it is only worth it if the retrieval test says so.
-STRONG_RERANK_MODEL = "BAAI/bge-reranker-base"
+# Also tried and dropped (see commit f928f89): BAAI/bge-reranker-base, about 1 GB
+# and 6 points worse at top 3 on this test.
 
 
 class LocalReranker:

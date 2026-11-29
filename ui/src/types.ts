@@ -4,6 +4,7 @@
 export interface Doc {
   id: string;
   version: number;
+  title: string; // display title, computed by the server
   text: string;
   createdAt: string;
   updatedAt: string;
@@ -17,10 +18,6 @@ export interface AppliedChange {
   newEnd: number;
   oldText: string;
   newText: string;
-}
-
-export interface ChangeResponse extends Doc {
-  applied: AppliedChange[];
 }
 
 /** Who made a version: the redlining agent (API) or a person (this UI). */
@@ -57,17 +54,44 @@ export interface DocSummary {
   createdAt: string;
   updatedAt: string;
   lastChange: LastChange | null; // null while at version 1
+  pendingSuggestions: { total: number; agent: number };
 }
 
-export type TextTarget = { text: string; occurrence?: number | 'all'; context?: string };
-export type RangeTarget = { start: number; end: number };
+// ---------- Suggestions: proposed changes that wait for approval ----------
 
-export interface ChangeRequest {
+export type SuggestionStatus = 'pending' | 'accepted' | 'rejected' | 'outdated';
+
+export interface Suggestion {
+  id: string;
+  documentId: string;
+  start: number; // code points in the CURRENT version while pending
+  end: number;
+  oldText: string;
+  replacement: string;
+  note: string | null;
+  author: string | null;
+  authorType: AuthorType;
+  status: SuggestionStatus;
+  baseVersion: number;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+}
+
+export interface SuggestionRequest {
   baseVersion: number;
   author?: string;
-  authorType?: AuthorType; // the server defaults to "human"
-  reason?: string;
-  changes: { target: TextTarget | RangeTarget; replacement: string }[];
+  authorType?: AuthorType;
+  suggestions: { start: number; end: number; replacement: string; note?: string }[];
+}
+
+export interface SuggestionList {
+  suggestions: Suggestion[];
+}
+
+export interface AcceptResult {
+  document: Doc;
+  suggestion: Suggestion;
 }
 
 export interface SearchHit {
@@ -102,7 +126,7 @@ export interface Focus {
   end: number;
   version: number; // the version the hit was found in
   matchedText: string;
-  edit: boolean; // true for "Edit here": open the edit popover on the range
+  edit: boolean; // true for "Suggest here": select the hit in the contract, ready to type over
 }
 
 export interface DocumentNavState {

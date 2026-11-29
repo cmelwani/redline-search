@@ -21,12 +21,20 @@ def test_title_is_first_non_empty_line_trimmed():
 def test_all_capitals_title_reads_as_title_case():
     assert readable_title("MASTER SERVICES AGREEMENT") == "Master Services Agreement"
     assert readable_title("STATEMENT OF WORK NO. 1") == "Statement of Work No. 1"
-    assert readable_title("MUTUAL NON-DISCLOSURE AGREEMENT") == "Mutual Non-Disclosure Agreement"
+    assert (
+        readable_title("MUTUAL NON-DISCLOSURE AGREEMENT")
+        == "Mutual Non-Disclosure Agreement"
+    )
 
 
 def test_acronyms_keep_their_usual_spelling():
-    assert readable_title("SAAS SUBSCRIPTION AGREEMENT") == "SaaS Subscription Agreement"
-    assert readable_title("NDA BETWEEN ACME LLC AND GLOBEX") == "NDA Between Acme LLC and Globex"
+    assert (
+        readable_title("SAAS SUBSCRIPTION AGREEMENT") == "SaaS Subscription Agreement"
+    )
+    assert (
+        readable_title("NDA BETWEEN ACME LLC AND GLOBEX")
+        == "NDA Between Acme LLC and Globex"
+    )
 
 
 def test_small_word_first_or_last_is_capitalized():
@@ -72,7 +80,9 @@ def test_title_after_exhibit_label_and_notice():
 
 
 def test_title_run_into_the_first_sentence_is_cut_out():
-    text = 'Exhibit 10.4 CONSULTING AGREEMENT This Consulting Agreement ("Agreement") ...'
+    text = (
+        'Exhibit 10.4 CONSULTING AGREEMENT This Consulting Agreement ("Agreement") ...'
+    )
     assert title_of(text) == "Consulting Agreement"
     text = 'THIS DISTRIBUTOR AGREEMENT (the "Agreement") is made as of May 1, 2001.'
     assert title_of(text) == "Distributor Agreement"
@@ -88,7 +98,10 @@ def test_title_must_end_with_the_kind_of_document():
     text = "Agreement Number 12965\nWIRELESS CONTENT LICENSE AGREEMENT\nBody."
     assert title_of(text) == "Wireless Content License Agreement"
     assert title_of("STATEMENT OF WORK NO. 3\nBody.") == "Statement of Work No. 3"
-    assert title_of("AGREEMENT AND PLAN OF MERGER\nBody.") == "Agreement and Plan of Merger"
+    assert (
+        title_of("AGREEMENT AND PLAN OF MERGER\nBody.")
+        == "Agreement and Plan of Merger"
+    )
 
 
 def test_prose_mentioning_an_agreement_is_not_a_title():

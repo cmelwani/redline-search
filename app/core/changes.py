@@ -8,6 +8,7 @@ has the original text and can simply not save anything.
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import Literal
+
 from app.core.text import find_all, snippet_bounds
 from app.errors import (
     AmbiguousMatchError,

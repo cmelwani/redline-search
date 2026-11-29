@@ -1,30 +1,35 @@
 import type { HistoryEntry } from '../types';
 import { fullTime, timeAgo } from '../time';
 import AuthorBadge from './AuthorBadge';
-import { ChangeDiff } from './ChangeCard';
+import { ChangeText } from './SuggestionCards';
 
-/** Every version, newest first. History is append-only: undo adds a version. */
+/**
+ * The audit trail: every version, newest first, with who made it (agent or
+ * person), why, and what changed. Collapsed by default to keep the page simple.
+ */
 export default function HistoryList({ versions }: { versions: HistoryEntry[] }) {
   return (
-    <section className="history">
-      <h2>History</h2>
+    <details className="history">
+      <summary>
+        Version history <span className="muted">· {versions.length}</span>
+      </summary>
       <ol>
         {[...versions].reverse().map((v) => (
-          <li key={v.version} className={v.authorType}>
+          <li key={v.version}>
             <div className="history-head">
-              <strong>v{v.version}</strong>
               <AuthorBadge type={v.authorType} name={v.author} />
+              <span className="muted">Version {v.version}</span>
               <time className="muted" title={fullTime(v.createdAt)}>
                 {timeAgo(v.createdAt)}
               </time>
             </div>
             {v.reason && <div className="reason">{v.reason}</div>}
             {v.changes.map((c) => (
-              <ChangeDiff key={c.index} oldText={c.oldText} newText={c.newText} />
+              <ChangeText key={c.index} oldText={c.oldText} newText={c.newText} tense="past" />
             ))}
           </li>
         ))}
       </ol>
-    </section>
+    </details>
   );
 }

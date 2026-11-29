@@ -33,7 +33,7 @@ def test_occurrence_at_returns_none_when_no_occurrence_starts_there():
 
 # ---------- snippet_bounds ----------
 
-from app.core.text import snippet_bounds  # noqa: E402
+from app.core.text import snippet_bounds
 
 
 def test_snippet_stops_before_neighbouring_occurrences():

@@ -18,7 +18,7 @@ export default function App() {
 }
 
 // key={id}: moving from one contract to another starts with fresh state
-// (no leftover popover, kept cards or scroll target from the previous one).
+// (no leftover draft, selected card or scroll target from the previous one).
 function DocumentRoute() {
   const { id = '' } = useParams();
   return <DocumentView key={id} id={id} />;

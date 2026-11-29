@@ -116,7 +116,7 @@ export default function Search({ documentId }: { documentId?: string }) {
                 {titles[g.documentId] ?? g.documentId}
                 <span className="muted">
                   {' '}
-                  · v{g.hits[0].version} · {g.hits.length} shown
+                  · {g.hits.length} shown
                 </span>
               </h3>
               <ul>
@@ -125,8 +125,13 @@ export default function Search({ documentId }: { documentId?: string }) {
                     <button type="button" className="hit-snippet" onClick={() => openHit(hit, false)}>
                       <Snippet hit={hit} />
                     </button>
-                    <button type="button" className="small" onClick={() => openHit(hit, true)}>
-                      Edit here
+                    <button
+                      type="button"
+                      className="small"
+                      title="Open the contract with this match selected, ready to type a suggestion"
+                      onClick={() => openHit(hit, true)}
+                    >
+                      Suggest here
                     </button>
                   </li>
                 ))}

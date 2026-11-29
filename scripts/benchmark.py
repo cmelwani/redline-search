@@ -21,15 +21,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # so `app` imports work when run as a script
 
-from app.core.changes import (  # noqa: E402
+from app.core.changes import (
     MAX_CHANGES_PER_BATCH,
     Change,
     RangeTarget,
     TextTarget,
     apply_changes,
 )
-from app.core.index import InvertedIndex  # noqa: E402
-from app.core.search import SearchableDoc, scan_search, search  # noqa: E402
+from app.core.index import InvertedIndex
+from app.core.search import SearchableDoc, scan_search, search
 
 MB = 1_000_000
 MARKER = "Zephyr arbitration clause"  # appears once, at the very end
@@ -76,8 +76,10 @@ def bench_replace_scaling(sizes: list[float]) -> None:
         one = [Change(TextTarget(MARKER), "Mediation clause")]
         every = [Change(TextTarget("Customer", occurrence="all"), "Client")]
         count = text.count("Customer")
-        t_one = timed(lambda: apply_changes(text, one))
-        t_all = timed(lambda: apply_changes(text, every), repeat=3)
+        t_one = timed(lambda text=text, one=one: apply_changes(text, one))
+        t_all = timed(
+            lambda text=text, every=every: apply_changes(text, every), repeat=3
+        )
         rows.append(
             [f"{size:g} MB", ms(t_one), ms(t_one / size), f"{count:,}", ms(t_all)]
         )
@@ -125,7 +127,9 @@ def bench_batch_size(size: float = 5) -> None:
             contract_text(size) + "\n" + " ".join(markers)
         )  # each target appears once
         changes = [Change(TextTarget(m), "X") for m in markers]
-        t = timed(lambda: apply_changes(text, changes), repeat=3)
+        t = timed(
+            lambda text=text, changes=changes: apply_changes(text, changes), repeat=3
+        )
         rows.append([str(c), ms(t), ms(t / c)])
     table(
         f"Batch size: text targets in one request ({size:g} MB)",
@@ -144,7 +148,9 @@ def bench_index_build(sizes: list[float]) -> None:
     rows = []
     for size in sizes:
         text = contract_text(size)
-        t = timed(lambda: InvertedIndex().index_document("doc", text), repeat=3)
+        t = timed(
+            lambda text=text: InvertedIndex().index_document("doc", text), repeat=3
+        )
         rows.append([f"{size:g} MB", ms(t), ms(t / size)])
     table(
         "Index build (also the cost of re-indexing after each change batch)",
@@ -176,8 +182,8 @@ def bench_search(size: float = 10) -> None:
     rows = []
     for query in (MARKER, "limitation of liability", "customer"):
         total = search(index, docs, query).total
-        t_index = timed(lambda: search(index, docs, query))
-        t_scan = timed(lambda: scan_search(docs, query), repeat=1)
+        t_index = timed(lambda query=query: search(index, docs, query))
+        t_scan = timed(lambda query=query: scan_search(docs, query), repeat=1)
         rows.append(
             [
                 repr(query),

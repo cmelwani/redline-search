@@ -1,6 +1,7 @@
 from fastapi import APIRouter, status
 
 from app.core.changes import AppliedChange, Change, RangeTarget, TextTarget
+from app.errors import AgentMustSuggestError
 from app.models import (
     AppliedChangeOut,
     ApplyChangesRequest,
@@ -15,7 +16,6 @@ from app.models import (
     PendingSuggestionsOut,
     TextTargetIn,
 )
-from app.errors import AgentMustSuggestError
 from app.store import Document, DocumentSummary, store, title_of
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -122,7 +122,10 @@ def apply_document_changes(
         raise AgentMustSuggestError(
             "The agent cannot change a document directly. Propose the change with "
             f"POST /documents/{document_id}/suggestions; a person accepts or rejects it.",
-            details={"documentId": document_id, "use": f"/documents/{document_id}/suggestions"},
+            details={
+                "documentId": document_id,
+                "use": f"/documents/{document_id}/suggestions",
+            },
         )
     changes = [to_engine_change(c) for c in body.changes]
     doc, result = store.apply(

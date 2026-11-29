@@ -1,8 +1,9 @@
 """Score a retriever against CUAD's lawyer labels (see app/eval/retrieval.py).
 
-For each of the 80 CUAD contracts and each clause type in QUESTIONS, ask one
-question about that contract and check whether the top k results contain the
-clause the lawyers marked. Prints recall at several k, per clause type.
+For each of the 80 CUAD contracts and each clause type in QUESTIONS, ask about
+that contract (three phrasings each) and check whether the top k results
+contain the clause the lawyers marked. Prints recall at several k, by clause
+type and by phrasing.
 
     python scripts/eval_retrieval.py               # the main comparison
     python scripts/eval_retrieval.py --all         # plus every earlier experiment
@@ -12,9 +13,10 @@ clause the lawyers marked. Prints recall at several k, per clause type.
 
 Needs data/cache/CUAD_v1.zip and data/corpus/cuad/ (scripts/fetch_corpus.py).
 No paid model calls, so it is free to run as often as you like. The embedding
-and rerank searches need requirements-eval.txt; their first run downloads the
-models (~130 MB, ~90 MB and ~1 GB) and embeds and reranks every chunk (a few minutes);
-later runs use caches in data/cache/.
+and rerank searches need requirements-eval.txt. Their first run downloads the
+models (about 600 MB, 130 MB and 90 MB) and embeds and reranks every chunk,
+which takes a while (about half an hour for the legal model); later runs use
+the caches in data/cache/ and take seconds.
 """
 
 import argparse
@@ -98,7 +100,6 @@ def retrievers(
         MODEL,
         OTHER_MODELS,
         RERANK_MODEL,
-        STRONG_RERANK_MODEL,
         ChunkEmbeddingRetriever,
         LocalEmbedder,
         LocalReranker,
@@ -152,29 +153,19 @@ def retrievers(
             f"{variants[code][0]}, hybrid BM25 + embeddings",
             hybrids[code],
         )
-    general = embedded(*OTHER_MODELS["general"], "X")
-    found["XG-E"] = (f"{label}, embeddings ({OTHER_MODELS['general'][0]})", general)
     hybrids["XL"] = HybridRetriever([words["X"], legal])
-    hybrids["XG"] = HybridRetriever([words["X"], general])
     found["XL-H"] = (f"{label}, hybrid BM25 + legal embeddings", hybrids["XL"])
-    found["XG-H"] = (f"{label}, hybrid BM25 + general embeddings", hybrids["XG"])
     if reranker is None:
         return setup
-    strong = LocalReranker(STRONG_RERANK_MODEL, cache_dir=CACHE)
-    setup.after.append(strong.save)
-    for suffix, model, scorer, codes in (
-        ("R", RERANK_MODEL, reranker, ("F", "X", "XL", "XG")),
-        ("R2", STRONG_RERANK_MODEL, strong, ("X",)),
-    ):
-        for code in codes:
-            found[f"{code}-H+{suffix}"] = (
-                f"{found[f'{code}-H'][0]}, top {RERANK_DEPTH} reranked ({model})",
-                RerankRetriever(
-                    hybrids[code],
-                    searchable_lookup(words["X" if code in ("XL", "XG") else code]),
-                    scorer,
-                ),
-            )
+    for code in ("F", "X", "XL"):
+        found[f"{code}-H+R"] = (
+            f"{found[f'{code}-H'][0]}, top {RERANK_DEPTH} reranked ({RERANK_MODEL})",
+            RerankRetriever(
+                hybrids[code],
+                searchable_lookup(words["X" if code == "XL" else code]),
+                reranker,
+            ),
+        )
     return setup
 
 

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import AuthorBadge from '../components/AuthorBadge';
 import ErrorBanner from '../components/ErrorBanner';
 import Header from '../components/Header';
 import NewDocumentForm from '../components/NewDocumentForm';
-import { getLastSeen } from '../seen';
 import { fullTime, timeAgo } from '../time';
 import type { DocSummary } from '../types';
 
 type Filter = 'review' | 'all';
 
 /**
- * Home: the contracts the agent has redlined since this reviewer last looked.
- * "Needs review" = the latest change was made by the agent, after the last
- * version opened in this browser. The reviewer's own edits never need review.
+ * Home: the contracts and what waits on them.
+ * "Needs review" = the agent has pending suggestions on it. The agent can only
+ * suggest, so this is everything it has done that a person has not decided
+ * yet; accepting or rejecting the last one takes the contract off the list.
  */
 export default function ReviewQueue() {
   const [docs, setDocs] = useState<DocSummary[] | null>(null);
@@ -28,16 +28,8 @@ export default function ReviewQueue() {
   }, []);
   useEffect(load, [load]);
 
-  const rows = (docs ?? []).map((doc) => {
-    // A remembered version HIGHER than the current one means the server's
-    // in-memory data was reset since this browser last looked, so it counts
-    // as unseen too: compare with !==, not <.
-    const lastSeen = getLastSeen(doc.id);
-    const seen = lastSeen === doc.version;
-    const agentChanged = doc.lastChange?.authorType === 'agent' && !seen;
-    return { doc, lastSeen, agentChanged };
-  });
-  const needsReview = rows.filter((r) => r.agentChanged);
+  const rows = docs ?? [];
+  const needsReview = rows.filter((doc) => doc.pendingSuggestions.agent > 0);
   const shown = filter === 'review' ? needsReview : rows;
 
   return (
@@ -45,21 +37,22 @@ export default function ReviewQueue() {
       <Header />
       <main className="page">
         <div className="toolbar">
-          <h1>Review queue</h1>
-          <div className="segmented" role="group" aria-label="Filter">
-            <button type="button" aria-pressed={filter === 'review'} onClick={() => setFilter('review')}>
-              Needs review ({needsReview.length})
-            </button>
-            <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-              All ({rows.length})
-            </button>
-          </div>
+          <h1>Contracts</h1>
           <span className="spacer" />
-          <button type="button" onClick={load}>
+          <button type="button" className="ghost" onClick={load}>
             Refresh
           </button>
           <button type="button" className="primary" onClick={() => setCreating(true)}>
-            New document
+            New contract
+          </button>
+        </div>
+
+        <div className="tabs" role="tablist" aria-label="Filter">
+          <button type="button" role="tab" aria-selected={filter === 'review'} onClick={() => setFilter('review')}>
+            Needs review <span className="count">{needsReview.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>
+            All <span className="count">{rows.length}</span>
           </button>
         </div>
 
@@ -70,11 +63,10 @@ export default function ReviewQueue() {
 
         {docs !== null && docs.length === 0 && (
           <div className="empty">
-            <h2>No contracts yet</h2>
+            <h2>Add your first contract</h2>
             <p>
-              Create one with <strong>New document</strong>, or load the three sample contracts
-              (with one agent redline) by running <code>./samples/seed.sh</code> from the project
-              folder while the API is running.
+              Paste one with <strong>New contract</strong>, or load the samples by running{' '}
+              <code>./samples/seed.sh</code> while the API is running.
             </p>
           </div>
         )}
@@ -82,57 +74,67 @@ export default function ReviewQueue() {
         {docs !== null && docs.length > 0 && shown.length === 0 && (
           <div className="empty">
             <h2>All caught up</h2>
-            <p>The agent has not changed anything since you last looked.</p>
+            <p>No agent suggestions are waiting for a decision.</p>
             <button type="button" onClick={() => setFilter('all')}>
               Show all contracts
             </button>
           </div>
         )}
 
-        <ul className="queue">
-          {shown.map(({ doc, lastSeen, agentChanged }) => (
-            <li key={doc.id}>
-              <Link to={`/documents/${encodeURIComponent(doc.id)}`} className="queue-row">
-                <div className="queue-main">
-                  <div className="queue-title">
-                    {doc.title}
-                    <span className="muted"> · v{doc.version}</span>
-                    <StatusBadge version={doc.version} lastSeen={lastSeen} agentChanged={agentChanged} />
-                  </div>
-                  {doc.lastChange?.reason && <div className="reason">{doc.lastChange.reason}</div>}
-                </div>
-                <div className="queue-meta">
-                  {doc.lastChange ? (
-                    <>
-                      <div>
-                        <AuthorBadge type={doc.lastChange.authorType} name={doc.lastChange.author} />
-                      </div>
-                      <time className="muted" title={fullTime(doc.lastChange.createdAt)}>
-                        {timeAgo(doc.lastChange.createdAt)} · {doc.lastChange.changeCount}{' '}
-                        {doc.lastChange.changeCount === 1 ? 'change' : 'changes'}
-                      </time>
-                    </>
-                  ) : (
-                    <time className="muted" title={fullTime(doc.createdAt)}>
-                      Created {timeAgo(doc.createdAt)}
-                    </time>
-                  )}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {shown.length > 0 && (
+          <table className="queue">
+            <thead>
+              <tr>
+                <th>Contract</th>
+                <th className="num">To review</th>
+                <th>Last change</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((doc) => (
+                <QueueRow key={doc.id} doc={doc} />
+              ))}
+            </tbody>
+          </table>
+        )}
       </main>
     </>
   );
 }
 
-function StatusBadge(props: { version: number; lastSeen: number; agentChanged: boolean }) {
-  const { version, lastSeen, agentChanged } = props;
-  if (agentChanged) {
-    return <span className="badge">Needs review{lastSeen > 0 && lastSeen < version && ` · since v${lastSeen}`}</span>;
-  }
-  if (lastSeen === 0) return <span className="badge quiet">Not opened</span>;
-  if (version !== lastSeen) return <span className="badge quiet">Updated since you looked</span>;
-  return <span className="badge quiet">Seen</span>;
+/** One contract. The whole row opens it; the title is the real link (keyboard, screen readers). */
+function QueueRow({ doc }: { doc: DocSummary }) {
+  const navigate = useNavigate();
+  const href = `/documents/${encodeURIComponent(doc.id)}`;
+  const { total, agent } = doc.pendingSuggestions;
+  return (
+    <tr onClick={() => navigate(href)}>
+      <td className="queue-title">
+        <Link to={href} onClick={(e) => e.stopPropagation()}>
+          {doc.title}
+        </Link>
+      </td>
+      <td className="num">
+        {total > 0 ? (
+          <span title={`${agent} from the agent, ${total - agent} from people`}>{total}</span>
+        ) : (
+          <span className="muted">—</span>
+        )}
+      </td>
+      <td className="queue-meta">
+        {doc.lastChange ? (
+          <>
+            <AuthorBadge type={doc.lastChange.authorType} name={doc.lastChange.author} />
+            <time className="muted" title={fullTime(doc.lastChange.createdAt)}>
+              {timeAgo(doc.lastChange.createdAt)}
+            </time>
+          </>
+        ) : (
+          <time className="muted" title={fullTime(doc.createdAt)}>
+            Added {timeAgo(doc.createdAt)}
+          </time>
+        )}
+      </td>
+    </tr>
+  );
 }

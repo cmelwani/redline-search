@@ -10,12 +10,8 @@ interface Props {
 export default function ErrorBanner({ error, onReload, onDismiss }: Props) {
   const apiError = error instanceof ApiError ? error : null;
   const conflict = apiError?.errorCode === 'VERSION_CONFLICT';
-  const current = apiError?.details?.currentVersion;
-
   const message = conflict
-    ? `This contract changed since you opened it${
-        typeof current === 'number' ? ` (it is now at version ${current})` : ''
-      }. Reload to see the latest, then make your edit again.`
+    ? 'This contract changed since you opened it. Reload to see the latest, then make your edit again.'
     : errorMessage(error);
 
   return (

@@ -58,9 +58,10 @@ def test_agent_change_is_403_and_saves_nothing():
     doc = client.get(f"/documents/{doc_id}").json()
     assert (doc["version"], doc["text"]) == (1, TEXT)
     assert [v["authorType"] for v in history(doc_id)] == ["human"]
-    assert client.get(f"/documents/{doc_id}/search", params={"q": "45"}).json()[
-        "total"
-    ] == 0
+    assert (
+        client.get(f"/documents/{doc_id}/search", params={"q": "45"}).json()["total"]
+        == 0
+    )
 
 
 def test_accepted_agent_suggestion_is_recorded_as_agent():
@@ -73,7 +74,11 @@ def test_accepted_agent_suggestion_is_recorded_as_agent():
             "author": "redline-agent",
             "authorType": "agent",
             "suggestions": [
-                {"start": start, "end": start + len("30 days"), "replacement": "45 days"}
+                {
+                    "start": start,
+                    "end": start + len("30 days"),
+                    "replacement": "45 days",
+                }
             ],
         },
     ).json()["suggestions"]
@@ -95,7 +100,11 @@ def test_human_after_accepted_agent_suggestion_is_the_latest():
             "baseVersion": 1,
             "authorType": "agent",
             "suggestions": [
-                {"start": start, "end": start + len("30 days"), "replacement": "45 days"}
+                {
+                    "start": start,
+                    "end": start + len("30 days"),
+                    "replacement": "45 days",
+                }
             ],
         },
     ).json()["suggestions"]

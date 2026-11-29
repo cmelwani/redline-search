@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.core.changes import AppliedChange, Change, RangeTarget, TextTarget
 from app.core.suggestions import remap_range, spans_overlap
+from app.errors import InvalidRangeError
 from app.main import app
 from app.store import DocumentStore, SuggestionDraft
 
@@ -70,7 +71,9 @@ def test_create_does_not_change_the_document():
     (s,) = r.json()["suggestions"]
     start, end = span(TEXT, "30")
     assert s["id"].startswith("sug_")
-    assert {k: s[k] for k in ("documentId", "start", "end", "oldText", "replacement")} == {
+    assert {
+        k: s[k] for k in ("documentId", "start", "end", "oldText", "replacement")
+    } == {
         "documentId": doc_id,
         "start": start,
         "end": end,
@@ -118,7 +121,9 @@ def test_range_outside_document_is_invalid_range():
 
 def test_overlapping_suggestions_in_one_request_are_rejected():
     doc_id = create_doc()
-    r = suggest(doc_id, [item("Customer shall", "Client must"), item("shall pay", "must pay")])
+    r = suggest(
+        doc_id, [item("Customer shall", "Client must"), item("shall pay", "must pay")]
+    )
     assert r.status_code == 422
     assert r.json()["errorCode"] == "OVERLAPPING_CHANGES"
     assert pending(doc_id) == []  # all or nothing
@@ -178,7 +183,9 @@ def test_list_is_ordered_by_start_and_filters_by_status():
     assert [s["oldText"] for s in pending(doc_id)] == ["Delaware"]
     assert [s["oldText"] for s in pending(doc_id, "rejected")] == ["shall"]
     assert len(pending(doc_id, "all")) == 2
-    assert client.get(f"/documents/{doc_id}/suggestions?status=bogus").status_code == 400
+    assert (
+        client.get(f"/documents/{doc_id}/suggestions?status=bogus").status_code == 400
+    )
 
 
 # ---------- Notes ----------
@@ -209,7 +216,8 @@ def test_accept_applies_it_as_the_suggesters_change():
         authorType="agent",
     ).json()["suggestions"]
     r = client.post(
-        f"/documents/{doc_id}/suggestions/{s['id']}/accept", json={"reviewer": "Reviewer"}
+        f"/documents/{doc_id}/suggestions/{s['id']}/accept",
+        json={"reviewer": "Reviewer"},
     )
     assert r.status_code == 200
     body = r.json()
@@ -232,7 +240,10 @@ def test_accept_applies_it_as_the_suggesters_change():
 def test_accept_without_note_or_body_has_default_reason():
     doc_id = create_doc()
     (s,) = suggest(doc_id, [item("fee", "fees")]).json()["suggestions"]
-    assert client.post(f"/documents/{doc_id}/suggestions/{s['id']}/accept").status_code == 200
+    assert (
+        client.post(f"/documents/{doc_id}/suggestions/{s['id']}/accept").status_code
+        == 200
+    )
     last = client.get(f"/documents/{doc_id}/changes").json()["versions"][-1]
     assert last["reason"] == "Accepted suggestion"
     assert last["authorType"] == "human"
@@ -378,7 +389,7 @@ def test_store_failed_apply_leaves_suggestions_alone():
     store = DocumentStore()
     doc = store.create("alpha beta gamma")
     store.create_suggestions(doc.id, 1, [SuggestionDraft(6, 10, "BETA")])
-    with pytest.raises(Exception):
+    with pytest.raises(InvalidRangeError):
         store.apply(doc.id, 1, [Change(RangeTarget(0, 999), "x")])
     (s,) = store.list_suggestions(doc.id)
     assert (s.start, s.end, s.status) == (6, 10, "pending")
@@ -432,7 +443,10 @@ INSERT = applied(10, 10, "xyz")  # pure insertion at 10: delta +3
     [
         ((0, 10), (0, 10)),  # ends at the insertion point: before
         ((10, 15), (13, 18)),  # starts at the insertion point: text moves right
-        ((10, 10), (10, 10)),  # insertion at the same point: "at start" wins, stays before
+        (
+            (10, 10),
+            (10, 10),
+        ),  # insertion at the same point: "at start" wins, stays before
         ((5, 15), None),  # the change inserts strictly inside the suggested range
     ],
 )
